@@ -1,5 +1,4 @@
-#define GLAD_GL_IMPLEMENTATION
-#include <glad/gl.h>
+#include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <iostream>
 #include "Camera.h"
@@ -208,8 +207,7 @@ GLFWwindow* window = glfwCreateWindow(g_screenWidth, g_screenHeight, "Abandoned 
 glfwSwapInterval(1); //added
 glfwSetFramebufferSizeCallback(window, framebufferSizeCallback); //added
 
-    int version = gladLoadGL(glfwGetProcAddress);
-    if (version == 0) {
+    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
         printf("Failed to initialize OpenGL context\n");
         return -1;
     }
