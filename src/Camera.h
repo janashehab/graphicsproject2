@@ -24,9 +24,16 @@ public:
     float MouseSensitivity = 0.1f;
     float Zoom = 45.0f;
 
+    // Added msh fel labs aim the camera at a point badal front
+    glm::vec3 Target = glm::vec3(0.0f);
+    bool useTarget = false;
+
+
+
     Camera(glm::vec3 position = glm::vec3(0.0f, 0.0f, 3.0f), float yaw = -90.0f, float pitch = 0.0f);
     glm::mat4 GetViewMatrix() const;
     void ProcessKeyboard(Camera_Movement direction, float deltaTime);
     void ProcessMouseMovement(float xoffset, float yoffset);
     void ProcessMouseScroll(float yoffset);
+    void updateCameraVectors();
 };

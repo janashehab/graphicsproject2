@@ -1,9 +1,12 @@
 cmake_minimum_required(VERSION 3.14)
-project(Project2 LANGUAGES CXX)
+project(Project2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+
+add_subdirectory(external/glfw-3.5.1)
+find_package(OpenGL REQUIRED)
 
 # GLM 1.0.1 is fetched from the official repository:
 # https://github.com/g-truc/glm.git
@@ -37,7 +40,11 @@ add_executable(Project2
     src/Scene1.cpp
     src/Scene2.cpp
     src/Audio.cpp
+    external/glad/src/glad.c
 )
 
-target_include_directories(Project2 PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(Project2 PRIVATE glm::glm)
+target_include_directories(Project2 PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_SOURCE_DIR}/external/glad/include
+)
+target_link_libraries(Project2 PRIVATE glfw OpenGL::GL glm::glm)
