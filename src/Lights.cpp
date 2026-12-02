@@ -1,4 +1,5 @@
 #include "Lights.h"
+#include <cmath>   // sin (horror flicker)
 
 const char* lightingVS = R"(
 #version 330 core
@@ -168,11 +169,26 @@ vec3 CalcSpotLight(SpotLight light, vec3 normal, vec3 fragPos, vec3 viewDir)
 }
 )";
 
-// TODO (Member B): horror lighting belongs in this file
-// when that effect is implemented.
-// Consult the supplied DMET 502 materials on lighting.
 
-void applyLights(Shader& shader, const LightSetup& lights, float, bool) {
+void applyLights(Shader& shader, const LightSetup& lights, float time, bool horror) {
+    // Horror mode: the same lab lighting, but with colours that flicker and turn red.
+    // Normal mode passes the scene's colours through unchanged.
+    glm::vec3 dirColor   = lights.dirColor;
+    glm::vec3 pointColor = lights.pointColor;
+    glm::vec3 spotColor  = lights.spotColor;
+    if (horror) {
+        // Flicker = sin waves at different speeds and phases added together
+        // (Lab 2 main.cpp: sin(t) pulse at lines 152-154, phase offsets at 183-185),
+        // so it looks irregular instead of a smooth pulse.
+        float flicker = 0.6f + 0.25f * sin(time * 13.0f) + 0.15f * sin(time * 31.0f + 2.094f);
+        if (sin(time * 2.3f) > 0.95f) flicker = 0.05f;   // short blackouts now and then
+
+        glm::vec3 bloodRed(1.0f, 0.25f, 0.2f);
+        dirColor   = dirColor * bloodRed * 0.4f;         // darker, red moonlight
+        pointColor = pointColor * bloodRed * flicker;    // red, flickering ceiling lamp
+        spotColor  = spotColor * flicker;                // flickering flashlight
+    }
+
     // Project adaptation: scale each LightSetup base color by the original
     // lab ambient, diffuse, and specular coefficient vectors.
 
@@ -182,23 +198,23 @@ void applyLights(Shader& shader, const LightSetup& lights, float, bool) {
 
     // directional light
     shader.setVec3("dirLight.direction", lights.dirDir);
-    shader.setVec3("dirLight.ambient", lights.dirColor * glm::vec3(0.05f, 0.05f, 0.05f));
-    shader.setVec3("dirLight.diffuse", lights.dirColor * glm::vec3(0.4f, 0.4f, 0.4f));
-    shader.setVec3("dirLight.specular", lights.dirColor * glm::vec3(0.5f, 0.5f, 0.5f));
+    shader.setVec3("dirLight.ambient", dirColor * glm::vec3(0.05f, 0.05f, 0.05f));
+    shader.setVec3("dirLight.diffuse", dirColor * glm::vec3(0.4f, 0.4f, 0.4f));
+    shader.setVec3("dirLight.specular", dirColor * glm::vec3(0.5f, 0.5f, 0.5f));
     // point light 1
     shader.setVec3("pointLights[0].position", lights.pointPos);
-    shader.setVec3("pointLights[0].ambient", lights.pointColor * glm::vec3(0.05f, 0.05f, 0.05f));
-    shader.setVec3("pointLights[0].diffuse", lights.pointColor * glm::vec3(0.8f, 0.8f, 0.8f));
-    shader.setVec3("pointLights[0].specular", lights.pointColor * glm::vec3(1.0f, 1.0f, 1.0f));
+    shader.setVec3("pointLights[0].ambient", pointColor * glm::vec3(0.05f, 0.05f, 0.05f));
+    shader.setVec3("pointLights[0].diffuse", pointColor * glm::vec3(0.8f, 0.8f, 0.8f));
+    shader.setVec3("pointLights[0].specular", pointColor * glm::vec3(1.0f, 1.0f, 1.0f));
     shader.setFloat("pointLights[0].constant", 1.0f);
     shader.setFloat("pointLights[0].linear", 0.09f);
     shader.setFloat("pointLights[0].quadratic", 0.032f);
     // spotLight
     shader.setVec3("spotLight.position", lights.spotPos);
     shader.setVec3("spotLight.direction", lights.spotDir);
-    shader.setVec3("spotLight.ambient", lights.spotColor * glm::vec3(0.0f, 0.0f, 0.0f));
-    shader.setVec3("spotLight.diffuse", lights.spotColor * glm::vec3(1.0f, 1.0f, 1.0f));
-    shader.setVec3("spotLight.specular", lights.spotColor * glm::vec3(1.0f, 1.0f, 1.0f));
+    shader.setVec3("spotLight.ambient", spotColor * glm::vec3(0.0f, 0.0f, 0.0f));
+    shader.setVec3("spotLight.diffuse", spotColor * glm::vec3(1.0f, 1.0f, 1.0f));
+    shader.setVec3("spotLight.specular", spotColor * glm::vec3(1.0f, 1.0f, 1.0f));
     shader.setFloat("spotLight.constant", 1.0f);
     shader.setFloat("spotLight.linear", 0.09f);
     shader.setFloat("spotLight.quadratic", 0.032f);
