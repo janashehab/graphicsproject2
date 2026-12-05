@@ -1,10 +1,9 @@
 #pragma once
 
 #include "Scene.h"
+#include "Model.h"
 
-// TODO (Member C): first room, imported models, interactive objects, animations,
-// scene bounds, and light positions.
-// Consult the supplied DMET 502 materials on scene content and object animation.
+#include <memory>
 
 class Scene1 : public Scene {
 public:
@@ -16,4 +15,15 @@ public:
     glm::vec3 spawnPoint() override;
     glm::vec3 sceneCenter() override;
     float sceneSize() override;
+
+private:
+    std::unique_ptr<Model> bed;   // empty until load() runs
+    std::unique_ptr<Model> chair;
+    std::unique_ptr<Model> curtain;
+    std::unique_ptr<Model> clock;
+    std::unique_ptr<Model> table;
+    std::unique_ptr<Model> bin;
+    std::unique_ptr<Model> suitcase;
+    std::unique_ptr<Model> tv;
+    std::unique_ptr<Model> stool;
 };
