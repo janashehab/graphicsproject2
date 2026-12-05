@@ -18,4 +18,5 @@ public:
 
 private:
     std::unique_ptr<Model> bed;   // empty until load() runs
+    std::unique_ptr<Model> chair;
 };
