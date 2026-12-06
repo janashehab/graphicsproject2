@@ -1,0 +1,42 @@
+# Blender 5.2.0 LTS MTL File: 'None'
+# www.blender.org
+
+newmtl oxygen-tank_body_pbr
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+Ps 0.000000
+Pc 0.000000
+Pcr 0.030000
+map_Kd oxygen-tank_body_basecolor.jpg
+map_Pm oxygen-tank_body_metallic-oxygen-tank_body_roughness_metallic.jpg
+map_Pr oxygen-tank_body_metallic-oxygen-tank_body_roughness_roughness.jpg
+map_Bump -bm 1.000000 oxygen-tank_body_normal.jpg
+
+newmtl oxygen-tank_glow_cyan_x
+Kd 0.201556 0.651406 0.806952
+Ks 0.500000 0.500000 0.500000
+Ke 0.302334 0.977108 1.210428
+Ni 1.500000
+d 1.000000
+illum 2
+Pr 0.400000
+Pm 0.000000
+Ps 0.000000
+Pc 0.000000
+Pcr 0.030000
+
+newmtl oxygen-tank_glow_orange_x
+Kd 0.913099 0.391572 0.144128
+Ks 0.500000 0.500000 0.500000
+Ke 0.547859 0.234943 0.086477
+Ni 1.500000
+d 1.000000
+illum 2
+Pr 0.400000
+Pm 0.000000
+Ps 0.000000
+Pc 0.000000
+Pcr 0.030000

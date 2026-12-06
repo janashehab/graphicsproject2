@@ -1,12 +1,69 @@
 #pragma once
 
 #include "Scene.h"
+#include "Model.h"
 
-// TODO (Member D): second room, imported models, interactive objects, and animations.
-// Consult the supplied DMET 502 materials on scene content and object animation.
+#include <memory>
+
+class MovingWheelchair : public Interactable {
+public:
+    MovingWheelchair(Model* wheelchairModel);
+    void animate(float t) override;
+    void reset() override;
+    void horrorIdle(float time) override;
+    void draw(Shader& shader) override;
+
+private:
+    Model* model;              // Scene2 owns the model
+    float offset = 0.0f;       // movement distance in metres
+    bool interacting = false;
+};
+
+class RotatingSurgicalLamp : public Interactable {
+public:
+    RotatingSurgicalLamp(Model* lampModel);
+    void animate(float t) override;
+    void reset() override;
+    void horrorIdle(float time) override;
+    void draw(Shader& shader) override;
+
+private:
+    Model* model;
+    float angle = 0.0f;        // rotation angle in degrees
+    bool interacting = false;
+};
+
+class FlickeringHeartMonitor : public Interactable {
+public:
+    FlickeringHeartMonitor(Model* monitorModel);
+    void animate(float t) override;
+    void reset() override;
+    void horrorIdle(float time) override;
+    void draw(Shader& shader) override;
+
+private:
+    Model* model;
+    float glow = 0.0f;         // colour intensity
+    bool interacting = false;
+};
+
+class PulsingOxygenTank : public Interactable {
+public:
+    PulsingOxygenTank(Model* tankModel);
+    void animate(float t) override;
+    void reset() override;
+    void horrorIdle(float time) override;
+    void draw(Shader& shader) override;
+
+private:
+    Model* model;
+    float scale = 1.0f;        // current size
+    bool interacting = false;
+};
 
 class Scene2 : public Scene {
 public:
+    ~Scene2() override;
     void load() override;
     void update(float dt, float time, bool horror) override;
     void draw(Shader& shader) override;
@@ -15,4 +72,16 @@ public:
     glm::vec3 spawnPoint() override;
     glm::vec3 sceneCenter() override;
     float sceneSize() override;
+
+private:
+    bool wasHorror = false;
+    std::unique_ptr<Model> operatingTable;
+    std::unique_ptr<Model> medicalCabinet;
+    std::unique_ptr<Model> ivStand;
+    std::unique_ptr<Model> instrumentTrolley;
+    std::unique_ptr<Model> wheelchair;
+    std::unique_ptr<Model> surgicalLamp;
+    std::unique_ptr<Model> heartMonitor;
+    std::unique_ptr<Model> oxygenTank;
+    std::unique_ptr<Model> walls;
 };
