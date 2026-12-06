@@ -230,9 +230,26 @@ void Scene1::draw(Shader& shader) {
 Bounds Scene1::bounds() {
     return { -3.7f, 3.7f, -2.7f, 2.7f };   // minX, maxX, minZ, maxZ
 }
-
 LightSetup Scene1::lights() {
-    return {};
+    LightSetup l;
+
+    // 1. Directional: cold moonlight, as if through a window. It points down and across the room.
+    l.dirDir = glm::normalize(glm::vec3(-0.3f, -1.0f, -0.4f));
+    l.dirColor = glm::vec3(0.5f, 0.6f, 0.9f);
+
+    // 2. Point: a weak warm bulb hanging over the bed
+    l.pointPos = glm::vec3(-2.0f, 2.5f, -1.0f);
+    l.pointColor = glm::vec3(1.0f, 0.7f, 0.4f);
+
+    // 3. Spot: from the ceiling, aimed down at the rocking chair
+    l.spotPos = glm::vec3(2.0f, 2.8f, 0.2f);
+    glm::vec3 chairSpot(2.0f, 0.5f, -1.2f);
+    l.spotDir = glm::normalize(chairSpot - l.spotPos);
+    l.spotColor = glm::vec3(1.0f, 1.0f, 1.0f);
+    l.spotCutoff = 20.0f;     // degrees, the bright inner cone
+    l.spotOuter = 30.0f;      // degrees, where it fades to nothing
+
+    return l;
 }
 
 glm::vec3 Scene1::spawnPoint() {
