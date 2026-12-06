@@ -89,4 +89,5 @@ private:
     std::unique_ptr<Model> tvBody;
     std::unique_ptr<Model> tvScreen;
     std::unique_ptr<Model> stool;
+    std::unique_ptr<Model> walls;
 };
