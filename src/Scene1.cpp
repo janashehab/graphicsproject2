@@ -81,7 +81,13 @@ void BackwardsClock::draw(Shader& shader) {
     hourHand->draw(shader);
 }
 
-FlickeringTV::FlickeringTV(Model* tvModel) : model(tvModel) {
+// random-looking number between 0 and 1 that changes 30 times a second
+static float tvStatic(float t) {
+    float h = std::sin(std::floor(t * 30.0f) * 12.9898f) * 43758.5453f;
+    return h - std::floor(h);
+}
+
+FlickeringTV::FlickeringTV(Model* body, Model* screen) : bodyModel(body), screenModel(screen) {
     position = glm::vec3(0.0f, 0.6f, 0.9f);        // on top of the stool
     range = 2.2f;
     maxAngleDeg = 45.0f;
@@ -92,32 +98,36 @@ FlickeringTV::FlickeringTV(Model* tvModel) : model(tvModel) {
 
 void FlickeringTV::animate(float t) {
     interacting = true;
-    float n = std::sin(t * 37.0f) * std::sin(t * 23.0f);
-    brightness = (n > 0.0f) ? 1.0f : 0.1f;
-    glitch = (n > 0.0f) ? 0.0f : 0.06f;
+    screenGlow = tvStatic(t);                    // static noise
 }
 
 void FlickeringTV::reset() {
     interacting = false;
-    brightness = 1.0f;
-    glitch = 0.0f;
+    screenGlow = 0.0f;
 }
 
 void FlickeringTV::horrorIdle(float time) {
     if (interacting) return;
-    float n = std::sin(time * 9.0f) * std::sin(time * 5.0f);
-    brightness = (n > 0.6f) ? 0.2f : 1.0f;
-    glitch = (brightness < 0.5f) ? 0.04f : 0.0f;
+    float n = std::sin(time * 0.7f) * std::sin(time * 1.9f);
+    screenGlow = (n > 0.3f) ? tvStatic(time) : 0.0f;   // bursts of static, otherwise dark
 }
 
 void FlickeringTV::draw(Shader& shader) {
     glm::mat4 m = glm::translate(glm::mat4(1.0f), position + glm::vec3(0.0f, 0.001f, 0.0f));
-    m = glm::rotate(m, glm::radians(180.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-
-    m = glm::scale(m, glm::vec3(0.07f * (1.0f + glitch)));
+    m = glm::rotate(m, glm::radians(0.0f), glm::vec3(0.0f, 1.0f, 0.0f));   // TEMP: screen faces the player
+    m = glm::scale(m, glm::vec3(0.07f));
     shader.setMat4("model", m);
-    shader.setVec3("uTint", brightness * 0.8f, brightness * 0.9f, brightness);
-    model->draw(shader);
+
+
+    shader.setVec3("uTint", 1.0f, 1.0f, 1.0f);      // body stays normal
+    bodyModel->draw(shader);
+
+    // the screen is dark grey, so a tint above 1 makes it glow
+    float g = 0.5f + screenGlow * 4.0f;          // from dark grey to nearly white
+    shader.setVec3("uTint", g, g, g);            // neutral, no colour
+    glm::mat4 screenM = glm::translate(m, glm::vec3(0.0f, 0.0f, 0.1f));   // just in front of the glass
+    shader.setMat4("model", screenM);
+    screenModel->draw(shader);
     shader.setVec3("uTint", 1.0f, 1.0f, 1.0f);
 }
 
@@ -162,11 +172,11 @@ void Scene1::load() {
     table = std::make_unique<Model>("assets/scene1/bedsideTable/adjustable_bedside_table.obj");
     bin = std::make_unique<Model>("assets/scene1/rubbishBin/bin__trashcan.obj");
     suitcase = std::make_unique<Model>("assets/scene1/suitcase/old_suitcase (2).obj");
-    tv = std::make_unique<Model>("assets/scene1/television/retro_television.obj");
-    stool = std::make_unique<Model>("assets/scene1/stool/wooden_stool.obj");
+    tvBody = std::make_unique<Model>("assets/scene1/television/tv_body.obj");
+    tvScreen = std::make_unique<Model>("assets/scene1/television/tv_screen.obj");    stool = std::make_unique<Model>("assets/scene1/stool/wooden_stool.obj");
     interactables.push_back(new RockingChair(chair.get()));
     interactables.push_back(new BackwardsClock(clockBody.get(), clockMinute.get(), clockHour.get()));
-    interactables.push_back(new FlickeringTV(tv.get()));
+    interactables.push_back(new FlickeringTV(tvBody.get(), tvScreen.get()));
     interactables.push_back(new SlidingCurtain(curtain.get()));
 }
 
@@ -209,7 +219,7 @@ void Scene1::draw(Shader& shader) {
     
     // stool with the TV on top: change stoolSpot to move both together
     glm::vec3 stoolSpot(0.0f, 0.0f, 0.9f);
-    
+
     // stool origin is in its middle, so lift it by half its height (0.3 m)
     glm::mat4 stoolModel = glm::translate(glm::mat4(1.0f), stoolSpot + glm::vec3(0.0f, 0.3f, 0.0f));
     stoolModel = glm::scale(stoolModel, glm::vec3(0.3f));      // 0.6 m tall

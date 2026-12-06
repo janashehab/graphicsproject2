@@ -38,15 +38,15 @@ private:
 
 class FlickeringTV : public Interactable {
 public:
-    FlickeringTV(Model* tvModel);
+    FlickeringTV(Model* body, Model* screen);
     void animate(float t) override;
     void reset() override;
     void horrorIdle(float time) override;
     void draw(Shader& shader) override;
 private:
-    Model* model;
-    float brightness = 1.0f;
-    float glitch = 0.0f;       // extra size when it jumps
+    Model* bodyModel;
+    Model* screenModel;
+    float screenGlow = 0.0f;   // 0 = off, 1 = bright
     bool interacting = false;
 };
 
@@ -86,6 +86,7 @@ private:
     std::unique_ptr<Model> table;
     std::unique_ptr<Model> bin;
     std::unique_ptr<Model> suitcase;
-    std::unique_ptr<Model> tv;
+    std::unique_ptr<Model> tvBody;
+    std::unique_ptr<Model> tvScreen;
     std::unique_ptr<Model> stool;
 };
