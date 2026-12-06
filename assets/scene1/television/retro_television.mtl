@@ -11,7 +11,7 @@ d 1
 Pr 0.53913
 Pm 1
 illum 3
-map_Kd Material_002_baseColor.png
+map_Kd Material_002_baseColor.jpg
 map_Pr Material_002_metallicRoughness.png
 map_Pm Material_002_metallicRoughness.png
 
