@@ -1,0 +1,43 @@
+# Blender 5.2.0 LTS MTL File: 'None'
+# www.blender.org
+
+newmtl surgical-lamp_arm_pbr
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+Ps 0.000000
+Pc 0.000000
+Pcr 0.030000
+map_Kd surgical-lamp_arm_basecolor.jpg
+map_Pm surgical-lamp_arm_metallic-surgical-lamp_arm_roughness_metallic.jpg
+map_Pr surgical-lamp_arm_metallic-surgical-lamp_arm_roughness_roughness.jpg
+map_Bump -bm 1.000000 surgical-lamp_arm_normal.jpg
+
+newmtl surgical-lamp_body_pbr
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+Ps 0.000000
+Pc 0.000000
+Pcr 0.030000
+map_Kd surgical-lamp_body_basecolor.jpg
+map_Pm surgical-lamp_body_metallic-surgical-lamp_body_roughness_metallic.jpg
+map_Pr surgical-lamp_body_metallic-surgical-lamp_body_roughness_roughness.jpg
+map_Bump -bm 1.000000 surgical-lamp_body_normal.jpg
+
+newmtl surgical-lamp_glow_weiss_25_x
+Kd 0.904661 0.921582 0.930111
+Ks 0.500000 0.500000 0.500000
+Ke 2.261653 2.303955 2.325277
+Ni 1.500000
+d 1.000000
+illum 2
+Pr 0.400000
+Pm 0.000000
+Ps 0.000000
+Pc 0.000000
+Pcr 0.030000
