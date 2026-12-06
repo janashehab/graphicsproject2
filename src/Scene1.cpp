@@ -40,10 +40,10 @@ Scene1::~Scene1() {
 
 BackwardsClock::BackwardsClock(Model* b, Model* m, Model* h)
     : body(b), minuteHand(m), hourHand(h) {
-    position = glm::vec3(0.0f, 2.2f, -2.94f);
+    position = glm::vec3(0.0f, 2.2f, -3.94f);
     range = 2.8f;
     maxAngleDeg = 40.0f;
-    camPos = glm::vec3(0.0f, 2.2f, -1.9f);
+    camPos = glm::vec3(0.0f, 2.2f, -2.9f);
     camTarget = position;
     duration = 4.0f;
 }
@@ -132,11 +132,11 @@ void FlickeringTV::draw(Shader& shader) {
 }
 
 SlidingCurtain::SlidingCurtain(Model* curtainModel) : model(curtainModel) {
-    position = glm::vec3(-1.05f, 0.0f, -2.83f);
+    position = glm::vec3(-1.05f, 0.0f, -3.83f);
     range = 2.8f;
     maxAngleDeg = 50.0f;
-    camPos = glm::vec3(1.0f, 1.4f, -1.9f);
-    camTarget = glm::vec3(-1.05f, 0.9f, -1.9f);
+    camPos = glm::vec3(1.0f, 1.4f, -2.9f);
+    camTarget = glm::vec3(-1.05f, 0.9f, -2.9f);
     duration = 4.0f;
 }
 
@@ -174,6 +174,7 @@ void Scene1::load() {
     suitcase = std::make_unique<Model>("assets/scene1/suitcase/old_suitcase (2).obj");
     tvBody = std::make_unique<Model>("assets/scene1/television/tv_body.obj");
     tvScreen = std::make_unique<Model>("assets/scene1/television/tv_screen.obj");    stool = std::make_unique<Model>("assets/scene1/stool/wooden_stool.obj");
+    walls = std::make_unique<Model>("assets/scene1/walls/walls.obj");
     interactables.push_back(new RockingChair(chair.get()));
     interactables.push_back(new BackwardsClock(clockBody.get(), clockMinute.get(), clockHour.get()));
     interactables.push_back(new FlickeringTV(tvBody.get(), tvScreen.get()));
@@ -190,8 +191,10 @@ void Scene1::update(float, float time, bool horror) {
 
 void Scene1::draw(Shader& shader) {
     glm::mat4 model = glm::mat4(1.0f);
+    shader.setMat4("model", glm::mat4(1.0f));
+    walls->draw(shader);
     // where the bed goes: left side, near the back wall
-    model = glm::translate(model, glm::vec3(-2.0f, 0.0f, -1.9f));
+    model = glm::translate(model, glm::vec3(-2.0f, 0.0f, -2.9f));
     // turn it 90 degrees so its length runs front to back
     model = glm::rotate(model, glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
     shader.setMat4("model", model);
@@ -201,13 +204,13 @@ void Scene1::draw(Shader& shader) {
     for (Interactable* item : interactables) item->draw(shader);
     
     // bedside table: left of the bed
-    glm::mat4 tableModel = glm::translate(glm::mat4(1.0f), glm::vec3(-3.1f, 0.0f, -2.4f));
+    glm::mat4 tableModel = glm::translate(glm::mat4(1.0f), glm::vec3(-3.1f, 0.0f, -3.4f));
     tableModel = glm::scale(tableModel, glm::vec3(0.27f));         // about 1 m tall
     shader.setMat4("model", tableModel);
     table->draw(shader);
 
     // trash bin: back right corner (its origin is in its middle, so lift it)
-    glm::mat4 binModel = glm::translate(glm::mat4(1.0f), glm::vec3(3.4f, 0.3f, 2.5f));    
+    glm::mat4 binModel = glm::translate(glm::mat4(1.0f), glm::vec3(3.4f, 0.3f, 3.5f));    
     binModel = glm::scale(binModel, glm::vec3(0.3f));              // about 0.6 m tall
     shader.setMat4("model", binModel);
     bin->draw(shader);
@@ -228,7 +231,7 @@ void Scene1::draw(Shader& shader) {
 }
 
 Bounds Scene1::bounds() {
-    return { -3.7f, 3.7f, -2.7f, 2.7f };   // minX, maxX, minZ, maxZ
+    return { -3.7f, 3.7f, -3.7f, 3.7f };   // minX, maxX, minZ, maxZ
 }
 LightSetup Scene1::lights() {
     LightSetup l;
@@ -238,7 +241,7 @@ LightSetup Scene1::lights() {
     l.dirColor = glm::vec3(0.5f, 0.6f, 0.9f);
 
     // 2. Point: a weak warm bulb hanging over the bed
-    l.pointPos = glm::vec3(-2.0f, 2.5f, -1.0f);
+    l.pointPos = glm::vec3(-2.0f, 2.5f, -2.0f);
     l.pointColor = glm::vec3(1.0f, 0.7f, 0.4f);
 
     // 3. Spot: from the ceiling, aimed down at the rocking chair
