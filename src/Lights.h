@@ -41,4 +41,12 @@ struct LightSetup {
     float spotOuter;
 };
 
-void applyLights(Shader& shader, const LightSetup& lights, float time, bool horror);
+struct LightControls {
+    float intensity = 1.0f;
+    bool directionalEnabled = true;
+    bool pointEnabled = true;
+    bool spotEnabled = true;
+};
+
+void applyLights(Shader& shader, const LightSetup& lights, float time, bool horror,
+                 const LightControls& controls = LightControls{});

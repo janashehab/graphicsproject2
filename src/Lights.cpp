@@ -79,6 +79,7 @@ in vec2 TexCoords;
 
 uniform vec3 viewPos;
 uniform vec3 uTint;
+uniform bool uHorror;
 uniform DirLight dirLight;
 uniform PointLight pointLights[NR_POINT_LIGHTS];
 uniform SpotLight spotLight;
@@ -104,6 +105,12 @@ void main()
     result += CalcSpotLight(spotLight, norm, FragPos, viewDir);
 
     FragColor = vec4(result * uTint, 1.0);
+    if (uHorror) {
+        // Project distance fog, applied after the lighting and object tint.
+        float distance = length(viewPos - FragPos);
+        float fogAmount = clamp((distance - 2.0) / 8.0, 0.0, 1.0);
+        FragColor.rgb = mix(FragColor.rgb, vec3(0.02, 0.02, 0.03), fogAmount);
+    }
 }
 
 // calculates the color when using a directional light.
@@ -172,7 +179,8 @@ vec3 CalcSpotLight(SpotLight light, vec3 normal, vec3 fragPos, vec3 viewDir)
 )";
 
 
-void applyLights(Shader& shader, const LightSetup& lights, float time, bool horror) {
+void applyLights(Shader& shader, const LightSetup& lights, float time, bool horror,
+                 const LightControls& controls) {
     // Horror mode: the same lab lighting, but with colours that flicker and turn red.
     // Normal mode passes the scene's colours through unchanged.
     glm::vec3 dirColor   = lights.dirColor;
@@ -198,11 +206,17 @@ void applyLights(Shader& shader, const LightSetup& lights, float time, bool horr
         spotDir = glm::mat3(sway) * spotDir;
     }
 
+    // Apply the demo controls to this draw's light colors.
+    dirColor *= controls.directionalEnabled ? controls.intensity : 0.0f;
+    pointColor *= controls.pointEnabled ? controls.intensity : 0.0f;
+    spotColor *= controls.spotEnabled ? controls.intensity : 0.0f;
+
     // Project adaptation: scale each LightSetup base color by the original
     // lab ambient, diffuse, and specular coefficient vectors.
 
     // be sure to activate shader when setting uniforms/drawing objects
     shader.use();
+    shader.setBool("uHorror", horror);
     shader.setVec3("uTint", 1.0f, 1.0f, 1.0f);
     shader.setFloat("material.shininess", 32.0f);
 
