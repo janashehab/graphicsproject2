@@ -77,6 +77,7 @@ in vec3 Normal;
 in vec2 TexCoords;
 
 uniform vec3 viewPos;
+uniform vec3 uTint;
 uniform DirLight dirLight;
 uniform PointLight pointLights[NR_POINT_LIGHTS];
 uniform SpotLight spotLight;
@@ -101,7 +102,7 @@ void main()
     // phase 3: spot light
     result += CalcSpotLight(spotLight, norm, FragPos, viewDir);
 
-    FragColor = vec4(result, 1.0);
+    FragColor = vec4(result * uTint, 1.0);
 }
 
 // calculates the color when using a directional light.
@@ -194,6 +195,7 @@ void applyLights(Shader& shader, const LightSetup& lights, float time, bool horr
 
     // be sure to activate shader when setting uniforms/drawing objects
     shader.use();
+    shader.setVec3("uTint", 1.0f, 1.0f, 1.0f);
     shader.setFloat("material.shininess", 32.0f);
 
     // directional light
