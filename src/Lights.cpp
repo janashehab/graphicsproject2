@@ -108,7 +108,7 @@ void main()
     if (uHorror) {
         // Project distance fog, applied after the lighting and object tint.
         float distance = length(viewPos - FragPos);
-        float fogAmount = clamp((distance - 2.0) / 8.0, 0.0, 1.0);
+        float fogAmount = clamp((distance - 4.5) / 13.5, 0.0, 1.0);
         FragColor.rgb = mix(FragColor.rgb, vec3(0.02, 0.02, 0.03), fogAmount);
     }
 }
@@ -194,8 +194,8 @@ void applyLights(Shader& shader, const LightSetup& lights, float time, bool horr
         float flicker = 0.6f + 0.25f * sin(time * 13.0f) + 0.15f * sin(time * 31.0f + 2.094f);
         if (sin(time * 2.3f) > 0.95f) flicker = 0.05f;   // short blackouts now and then
 
-        glm::vec3 bloodRed(1.0f, 0.25f, 0.2f);
-        dirColor   = dirColor * bloodRed * 0.4f;         // darker, red moonlight
+        glm::vec3 bloodRed(1.0f, 0.70f, 0.55f);
+        dirColor   = dirColor * bloodRed * 0.85f;         // darker, red moonlight
         pointColor = pointColor * bloodRed * flicker;    // red, flickering ceiling lamp
         spotColor  = spotColor * flicker;                // flickering flashlight
 
