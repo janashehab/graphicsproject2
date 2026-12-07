@@ -1,285 +1,315 @@
+// main.cpp (Member A): window, main loop, player, cameras, views, HUD, interaction,
+// scene switching and horror shake. Every other member's code is called from here.
+//
+// Each frame:  time -> input requests -> move player -> update scene -> place camera
+//              -> interaction camera -> horror shake -> draw scene + player -> HUD -> swap
+
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <iostream>
-#include "Camera.h"
-#include <vector>                       // TEMP (grid)
+#include <cstdio>
+#include <cmath>
+#include <filesystem>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
-
-// TODO (Member A): create the OpenGL window, the main loop, and delta time.
-// Consult the supplied DMET 502 materials on window creation and frame timing.
-// Create an OpenGL 3.3 core context. The labs request 4.3, which macOS cannot provide.
-// GLSL written for this project uses #version 330 core.
+#include "Camera.h"
+#include "Player.h"
+#include "Input.h"
+#include "HUD.h"
+#include "Shader.h"
+#include "Lights.h"
+#include "Scene1.h"
+#include "Scene2.h"
 
 int g_screenWidth = 1280;
 int g_screenHeight = 720;
 
+// Keep the viewport and the aspect ratio correct when the window is resized
 void framebufferSizeCallback(GLFWwindow* window, int width, int height) {
- g_screenWidth = width;
+    g_screenWidth = width;
     g_screenHeight = height;
     glViewport(0, 0, width, height);
 }
 
+Camera camera;       // Lab 5 camera, used for the FPS look direction (yaw + pitch -> Front)
+Player player;       // position, yaw, lookPitch; moved with WASD + arrows
 
-//TEMPPPPPP: test room (delete when B's Shader/Model and C/D's scenes are done) 
-const char* vertexShaderSource = R"(
-#version 330 core
-layout (location = 0) in vec3 aPos;
-layout (location = 1) in vec3 aColor;
-out vec3 vColor;
-uniform mat4 model;
-uniform mat4 view;
-uniform mat4 projection;
-void main()
+
+// ---------- Interaction state (Step 10) ----------
+// IDLE -> FLY_IN (camera glides to the object) -> ANIMATING -> FLY_OUT (glides back) -> IDLE
+enum InteractState { IDLE, FLY_IN, ANIMATING, FLY_OUT };
+static InteractState g_interactState = IDLE;
+static Interactable* g_activeObject = nullptr;
+static float g_interactTimer = 0.0f;
+const float FLY_TIME = 0.8f;      // seconds to glide in / out
+
+// Which object can she use right now? The nearest one that is in range AND inside its viewing angle.
+// Same test as the Lab 5 spotlight: dot(direction to point, facing direction) > cos(angle)
+static Interactable* findInteractable(Scene* scene)
 {
-    gl_Position = projection * view * model * vec4(aPos, 1.0);
-    vColor = aColor;
-}
-)";
+    Interactable* best = nullptr;
+    float bestDist = 1000.0f;
 
-const char* fragmentShaderSource = R"(
-#version 330 core
-in vec3 vColor;
-out vec4 FragColor;
-void main()
-{
-    FragColor = vec4(vColor, 1.0);
-}
-)";
-const float CUBE_VERTICES[] = {
-    // positions             // colours
-    // Front face (+Z) - red
-    -0.5f, -0.5f,  0.5f,     0.9f, 0.2f, 0.2f,
-     0.5f, -0.5f,  0.5f,     0.9f, 0.2f, 0.2f,
-     0.5f,  0.5f,  0.5f,     0.9f, 0.2f, 0.2f,
-     0.5f,  0.5f,  0.5f,     0.9f, 0.2f, 0.2f,
-    -0.5f,  0.5f,  0.5f,     0.9f, 0.2f, 0.2f,
-    -0.5f, -0.5f,  0.5f,     0.9f, 0.2f, 0.2f,
+    for (Interactable* obj : scene->interactables) {
+        glm::vec3 toObj = obj->position - player.position;
+        toObj.y = 0.0f;                                   // flat: looking up/down doesn't matter
+        float dist = glm::length(toObj);
+        if (dist > obj->range) continue;                  // too far
 
-    // Back face (-Z) - green
-     0.5f, -0.5f, -0.5f,     0.2f, 0.8f, 0.3f,
-    -0.5f, -0.5f, -0.5f,     0.2f, 0.8f, 0.3f,
-    -0.5f,  0.5f, -0.5f,     0.2f, 0.8f, 0.3f,
-    -0.5f,  0.5f, -0.5f,     0.2f, 0.8f, 0.3f,
-     0.5f,  0.5f, -0.5f,     0.2f, 0.8f, 0.3f,
-     0.5f, -0.5f, -0.5f,     0.2f, 0.8f, 0.3f,
-
-     // Left face (-X) - blue
-     -0.5f, -0.5f, -0.5f,     0.2f, 0.4f, 0.9f,
-     -0.5f, -0.5f,  0.5f,     0.2f, 0.4f, 0.9f,
-     -0.5f,  0.5f,  0.5f,     0.2f, 0.4f, 0.9f,
-     -0.5f,  0.5f,  0.5f,     0.2f, 0.4f, 0.9f,
-     -0.5f,  0.5f, -0.5f,     0.2f, 0.4f, 0.9f,
-     -0.5f, -0.5f, -0.5f,     0.2f, 0.4f, 0.9f,
-
-     // Right face (+X) - yellow
-      0.5f, -0.5f,  0.5f,     0.95f, 0.85f, 0.2f,
-      0.5f, -0.5f, -0.5f,     0.95f, 0.85f, 0.2f,
-      0.5f,  0.5f, -0.5f,     0.95f, 0.85f, 0.2f,
-      0.5f,  0.5f, -0.5f,     0.95f, 0.85f, 0.2f,
-      0.5f,  0.5f,  0.5f,     0.95f, 0.85f, 0.2f,
-      0.5f, -0.5f,  0.5f,     0.95f, 0.85f, 0.2f,
-
-      // Top face (+Y) - cyan
-      -0.5f,  0.5f,  0.5f,     0.2f, 0.85f, 0.9f,
-       0.5f,  0.5f,  0.5f,     0.2f, 0.85f, 0.9f,
-       0.5f,  0.5f, -0.5f,     0.2f, 0.85f, 0.9f,
-       0.5f,  0.5f, -0.5f,     0.2f, 0.85f, 0.9f,
-      -0.5f,  0.5f, -0.5f,     0.2f, 0.85f, 0.9f,
-      -0.5f,  0.5f,  0.5f,     0.2f, 0.85f, 0.9f,
-
-      // Bottom face (-Y) - magenta
-      -0.5f, -0.5f, -0.5f,     0.85f, 0.3f, 0.85f,
-       0.5f, -0.5f, -0.5f,     0.85f, 0.3f, 0.85f,
-       0.5f, -0.5f,  0.5f,     0.85f, 0.3f, 0.85f,
-       0.5f, -0.5f,  0.5f,     0.85f, 0.3f, 0.85f,
-      -0.5f, -0.5f,  0.5f,     0.85f, 0.3f, 0.85f,
-      -0.5f, -0.5f, -0.5f,     0.85f, 0.3f, 0.85f,
-};
-    std::vector<float> createGridVertices(int halfSize)
-{
-    std::vector<float> v;
-
-    auto pushVertex = [&v](float x, float y, float z, float c) {
-        v.push_back(x); v.push_back(y); v.push_back(z);   // position
-        v.push_back(c); v.push_back(c); v.push_back(c);   // grey colour (r = g = b)
-        };
-
-    for (int i = -halfSize; i <= halfSize; ++i) {
-        float colour = (i % 10 == 0) ? 0.55f : 0.30f;   // brighter every 10 units
-        float p = static_cast<float>(i);
-        float h = static_cast<float>(halfSize);
-
-        // Line parallel to the Z axis (runs "into the screen"), at x = p
-        pushVertex(p, 0.0f, -h, colour);
-        pushVertex(p, 0.0f, h, colour);
-
-        // Line parallel to the X axis (runs left-right), at z = p
-        pushVertex(-h, 0.0f, p, colour);
-        pushVertex(h, 0.0f, p, colour);
+        if (dist > 0.001f) {
+            float facing = glm::dot(glm::normalize(toObj), player.forward());   // 1 = straight ahead
+            if (facing < glm::cos(glm::radians(obj->maxAngleDeg))) continue;   // not looking at it
+        }
+        if (dist < bestDist) {
+            bestDist = dist;
+            best = obj;
+        }
     }
-    return v;
+    return best;
 }
 
-struct Mesh
+// End an interaction: reset the object and go back to IDLE (also used when switching scenes)
+static void cancelInteraction()
 {
-    GLuint  vao = 0;              // remembers HOW to read the vertex buffer
-    GLuint  vbo = 0;              // the raw vertex bytes stored on the GPU
-    GLsizei vertexCount = 0;              // how many vertices glDrawArrays should draw
-    GLenum  drawMode = GL_TRIANGLES;   // GL_TRIANGLES for solids, GL_LINES for grid/axes
-};
-
-Mesh createMesh(const float* data, size_t sizeInBytes, GLenum drawMode)
-{
-    Mesh mesh;
-    mesh.drawMode = drawMode;
-    mesh.vertexCount = static_cast<GLsizei>(sizeInBytes / (6 * sizeof(float)));  // 6 floats per vertex
-
-    glGenVertexArrays(1, &mesh.vao);
-    glGenBuffers(1, &mesh.vbo);
-
-    glBindVertexArray(mesh.vao);
-    glBindBuffer(GL_ARRAY_BUFFER, mesh.vbo);
-    glBufferData(GL_ARRAY_BUFFER, sizeInBytes, data, GL_STATIC_DRAW);
-
-    // Attribute 0 = position: 3 floats, starting at byte 0, stride of 6 floats.
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-
-    // Attribute 1 = colour: 3 floats, starting 3 floats into each vertex, same stride.
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
-
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindVertexArray(0);
-    return mesh;
+    if (g_activeObject) g_activeObject->reset();
+    g_activeObject = nullptr;
+    g_interactState = IDLE;
 }
 
-void drawMesh(const Mesh& mesh, GLint locModel, const glm::mat4& model)
-{
-    glUniformMatrix4fv(locModel, 1, GL_FALSE, glm::value_ptr(model));
-    glBindVertexArray(mesh.vao);
-    glDrawArrays(mesh.drawMode, 0, mesh.vertexCount);
-}
-
-
-GLuint compileShader(GLenum type, const char* source)
-{
-    GLuint shader = glCreateShader(type);
-    glShaderSource(shader, 1, &source, nullptr);
-    glCompileShader(shader);
-
-    int success;
-    glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
-    if (!success) {
-        char infoLog[512];
-        glGetShaderInfoLog(shader, 512, nullptr, infoLog);
-        std::cerr << "Shader compile error ("
-            << (type == GL_VERTEX_SHADER ? "vertex" : "fragment")
-            << "):\n" << infoLog << std::endl;
-    }
-    return shader;
-}
-
-///TEMP ends hena
-
-////
-Camera camera(glm::vec3(0.0f, 1.6f, 8.0f));   // eye height 1.6 m, 8 m back, facing -Z (yaw -90)
 
 int main() {
+    // Models load from "assets/...", which is relative to the folder the program runs in.
+    // The exe runs from build/, so move to the project folder first (PROJECT_ROOT comes from CMakeLists.txt).
+    std::error_code ec;
+    std::filesystem::current_path(PROJECT_ROOT, ec);
+
+    // ---------- Window + OpenGL 3.3 core (Step 1) ----------
     if (!glfwInit()) {
         std::cerr << "Failed to init GLFW\n";
         return -1;
     }
 
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); //
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);//
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-GLFWwindow* window = glfwCreateWindow(g_screenWidth, g_screenHeight, "Abandoned Hospital", nullptr, nullptr);//
+    GLFWwindow* window = glfwCreateWindow(g_screenWidth, g_screenHeight, "Abandoned Hospital", nullptr, nullptr);
     if (!window) {
         std::cerr << "Failed to create window\n";
         glfwTerminate();
         return -1;
     }
     glfwMakeContextCurrent(window);
-glfwSwapInterval(1); //added
-glfwSetFramebufferSizeCallback(window, framebufferSizeCallback); //added
+    glfwSwapInterval(1);
+    glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
+    glfwSetKeyCallback(window, keyCallback);                 // single presses: Esc, E, 1-4, F1/F2, H
+    glfwSetMouseButtonCallback(window, mouseButtonCallback); // clicking the HUD buttons
 
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
         printf("Failed to initialize OpenGL context\n");
         return -1;
     }
-        glViewport(0, 0, g_screenWidth, g_screenHeight);
+    glViewport(0, 0, g_screenWidth, g_screenHeight);
     glEnable(GL_DEPTH_TEST);
 
+    // ---------- B's lighting shader (Lab 5 6_multiple_lights.cpp line 297) ----------
+    Shader lighting(lightingVS, lightingFS);
+
+    // ---------- Both scenes loaded once, so switching is instant (Step 11) ----------
+    Scene1 scene1;
+    Scene2 scene2;
+    scene1.load();
+    scene2.load();
+    Scene* currentScene = &scene1;
+    player.position = currentScene->spawnPoint();
+
+    // ---------- Player model (Step 7, Lab 4 template line 95: load once, before the loop) ----------
+    // "game-ready nurse" by spartankaKst (Sketchfab, CC-BY-4.0)
+    Model nurse("assets/player/nurse/scene.gltf");
+    const float NURSE_SCALE = 0.0095f;     // the file is in cm and 180 tall -> 1.7 m
+    const float NURSE_LIFT = 161.6f;       // the file's origin is at her eyes -> lift her (in file units) so her feet are at y = 0
+
+    // ---------- HUD: the 4 view buttons (Step 9) ----------
+    HUD hud;
+    hud.init();
+
+    const char* VIEW_NAMES[4] = { "TOP", "FRONT", "SIDE", "PERSPECTIVE" };
+    float lastTitleUpdate = 0.0f;
     float lastFrame = (float)glfwGetTime();
 
-
-    //TEMPPPPPPPPPPP: build the test shader and meshes 
-    GLuint vertexShader = compileShader(GL_VERTEX_SHADER, vertexShaderSource);
-    GLuint fragmentShader = compileShader(GL_FRAGMENT_SHADER, fragmentShaderSource);
-    GLuint shaderProgram = glCreateProgram();
-    glAttachShader(shaderProgram, vertexShader);
-    glAttachShader(shaderProgram, fragmentShader);
-    glLinkProgram(shaderProgram);
-    glDeleteShader(vertexShader);
-    glDeleteShader(fragmentShader);
-
-    GLint locModel      = glGetUniformLocation(shaderProgram, "model");
-    GLint locView       = glGetUniformLocation(shaderProgram, "view");
-    GLint locProjection = glGetUniformLocation(shaderProgram, "projection");
-
-    Mesh cubeMesh = createMesh(CUBE_VERTICES, sizeof(CUBE_VERTICES), GL_TRIANGLES);
-    std::vector<float> gridVertices = createGridVertices(5);
-    Mesh gridMesh = createMesh(gridVertices.data(), gridVertices.size() * sizeof(float), GL_LINES);
-    // END TEMPPPPPPPPPPPPPPPPP
-
     while (!glfwWindowShouldClose(window)) {
+        // ---------- 0. time: everything that moves is multiplied by deltaTime ----------
         float currentFrame = (float)glfwGetTime();
         float deltaTime = currentFrame - lastFrame;
         lastFrame = currentFrame;
 
-        glClearColor(0.02f, 0.02f, 0.03f, 1.0f);              // almost black(horror hospital
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        //baaden nhot el input, update, draw
-        //TEMPPPPPPPPPPP: draw the test room
-
-              //TEMPPPPPPPPPPPP for step 3
-        if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) camera.ProcessKeyboard(FORWARD, deltaTime);
-        if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) camera.ProcessKeyboard(BACKWARD, deltaTime);
-        if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) camera.ProcessKeyboard(LEFT, deltaTime);
-        if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) camera.ProcessKeyboard(RIGHT, deltaTime);
-
-
-        glUseProgram(shaderProgram);
-
-                glm::mat4 view = camera.GetViewMatrix();
-
-        float aspect = (g_screenHeight > 0) ? (float)g_screenWidth / (float)g_screenHeight : 1.0f;
-        glm::mat4 projection = glm::perspective(glm::radians(45.0f), aspect, 0.1f, 100.0f);
-        glUniformMatrix4fv(locView, 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(locProjection, 1, GL_FALSE, glm::value_ptr(projection));
-
-        drawMesh(gridMesh, locModel, glm::mat4(1.0f));                // floor: 10 x 10 m
-
-        for (float x : { -5.0f, 5.0f }) {                             // 4 corner pillars
-            for (float z : { -5.0f, 5.0f }) {
-                glm::mat4 model = glm::mat4(1.0f);
-                model = glm::translate(model, glm::vec3(x, 1.5f, z));
-                model = glm::scale(model, glm::vec3(0.3f, 3.0f, 0.3f));
-                drawMesh(cubeMesh, locModel, model);
+        // ---------- 1. single-press requests from Input.cpp ----------
+        if (g_sceneRequest != 0) {                                    // F1 / F2: switch scene
+            cancelInteraction();
+            currentScene = (g_sceneRequest == 1) ? (Scene*)&scene1 : (Scene*)&scene2;
+            player.position = currentScene->spawnPoint();
+            g_sceneRequest = 0;
+        }
+        if (g_interactRequested) {                                    // E: try to interact
+            g_interactRequested = false;
+            if (g_interactState == IDLE) {
+                Interactable* obj = findInteractable(currentScene);
+                if (obj) {                                            // none in range/angle -> nothing happens
+                    g_activeObject = obj;
+                    g_interactState = FLY_IN;
+                    g_interactTimer = 0.0f;
+                }
             }
         }
 
-        glm::mat4 middle = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.5f, 0.0f));
-        drawMesh(cubeMesh, locModel, middle);                         // fake interactive object (Step 10)
-        //END TEMPPPPPPPPPPPPPPP
+        // ---------- 2. move the player (locked during an interaction), keep her inside the room ----------
+        Bounds bounds = currentScene->bounds();
+        bool hasBounds = bounds.maxX > bounds.minX;                   // an empty scene returns all zeros
+        if (g_interactState == IDLE) {
+            player.update(window, deltaTime);
+            if (hasBounds) player.clampToBounds(bounds);
+        }
 
+        // ---------- 3. scene update (C/D: horror idle animations) ----------
+        currentScene->update(deltaTime, currentFrame, g_horror);
 
+        // ---------- 4. normal camera for the current view (Steps 6 + 8) ----------
+        float aspect = (g_screenHeight > 0) ? (float)g_screenWidth / (float)g_screenHeight : 1.0f;
+        glm::vec3 sceneCenter = currentScene->sceneCenter();
+        float sceneSize = currentScene->sceneSize();
+        if (sceneSize <= 0.0f) sceneSize = 10.0f;                     // an empty scene returns 0
 
+        // an interaction always uses the perspective camera, even if E was pressed in Top/Front/Side
+        bool perspective = (g_viewMode == VIEW_PERSPECTIVE) || (g_interactState != IDLE);
+
+        glm::vec3 eye, target;
+        glm::vec3 up(0.0f, 1.0f, 0.0f);
+
+        if (perspective) {
+            if (!g_thirdPerson) {
+                // FPS: the camera is her eyes, looking where she looks (yaw + lookPitch)
+                camera.Position = player.position + glm::vec3(0.0f, 1.6f, 0.0f);
+                camera.Yaw = player.yaw;
+                camera.Pitch = player.lookPitch;
+                camera.updateCameraVectors();
+                eye = camera.Position;
+                target = camera.Position + camera.Front;
+            } else {
+                // TPS: behind, above and a bit to the right, looking at her shoulders
+                eye = player.position - player.forward() * 2.5f
+                    + player.right() * 0.5f + glm::vec3(0.0f, 2.0f, 0.0f);
+                target = player.position + glm::vec3(0.0f, 1.5f, 0.0f);
+                if (hasBounds) {                                      // don't let the camera go behind a wall
+                    eye.x = glm::clamp(eye.x, bounds.minX, bounds.maxX);
+                    eye.z = glm::clamp(eye.z, bounds.minZ, bounds.maxZ);
+                }
+            }
+        } else {
+            // TOP / FRONT / SIDE: camera 30 m away, looking at the centre of the room
+            target = sceneCenter;
+            if (g_viewMode == VIEW_TOP) {
+                eye = target + glm::vec3(0.0f, 30.0f, 0.0f);
+                up = glm::vec3(0.0f, 0.0f, -1.0f);                   // looking straight down: up can't be +Y
+            } else if (g_viewMode == VIEW_FRONT) {
+                target += glm::vec3(0.0f, 1.5f, 0.0f);               // middle of the walls' height
+                eye = target + glm::vec3(0.0f, 0.0f, 30.0f);
+            } else {
+                target += glm::vec3(0.0f, 1.5f, 0.0f);
+                eye = target + glm::vec3(30.0f, 0.0f, 0.0f);
+            }
+        }
+
+        // ---------- 5. interaction camera: FLY_IN -> ANIMATING -> FLY_OUT (Step 10) ----------
+        if (g_interactState == FLY_IN) {
+            g_interactTimer += deltaTime;
+            float k = glm::min(g_interactTimer / FLY_TIME, 1.0f);    // 0 -> 1
+            eye = glm::mix(eye, g_activeObject->camPos, k);          // Lab 3 mix(), on vec3
+            target = glm::mix(target, g_activeObject->camTarget, k);
+            if (g_interactTimer >= FLY_TIME) { g_interactState = ANIMATING; g_interactTimer = 0.0f; }
+        }
+        else if (g_interactState == ANIMATING) {
+            g_interactTimer += deltaTime;
+            g_activeObject->animate(g_interactTimer);                // C/D's animation
+            eye = g_activeObject->camPos;
+            target = g_activeObject->camTarget;
+            if (g_interactTimer >= g_activeObject->duration) { g_interactState = FLY_OUT; g_interactTimer = 0.0f; }
+        }
+        else if (g_interactState == FLY_OUT) {
+            g_interactTimer += deltaTime;
+            float k = glm::min(g_interactTimer / FLY_TIME, 1.0f);    // 0 -> 1, back to the normal camera
+            eye = glm::mix(g_activeObject->camPos, eye, k);
+            target = glm::mix(g_activeObject->camTarget, target, k);
+            if (g_interactTimer >= FLY_TIME) cancelInteraction();     // reset() the object, back to IDLE
+        }
+
+        // ---------- 6. horror camera shake, added last so it works in every view (Step 12) ----------
+        if (g_horror) {
+            float t = currentFrame;
+            glm::vec3 shake(std::sin(t * 13.0f) * 0.03f + std::sin(t * 29.0f) * 0.015f,   // Lab 2: sin(t)
+                            std::sin(t * 17.0f + 1.0f) * 0.025f,
+                            std::sin(t * 23.0f + 2.094f) * 0.02f);                        // out of step
+            if (std::fmod(t, 6.0f) < 0.15f) shake *= 4.0f;          // a short jolt every 6 seconds
+            if (!perspective) shake *= 4.0f;                         // far-away views need a bigger shake to see it
+            eye += shake;
+            target += shake * 0.5f;
+        }
+
+        // ---------- 7. view + projection ----------
+        glm::mat4 view = glm::lookAt(eye, target, up);
+        glm::mat4 projection;
+        if (perspective) {
+            projection = glm::perspective(glm::radians(45.0f), aspect, 0.1f, 100.0f);
+        } else {
+            // orthographic box around the whole room (+1 m margin), width x aspect so it doesn't stretch
+            float half = sceneSize * 0.5f + 1.0f;
+            // Front/Side: the near plane skips the wall closest to the camera (cutaway view).
+            // The camera is 30 m from the centre, and the near wall is sceneSize/2 from the centre.
+            float nearPlane = 0.1f;
+            if (g_viewMode != VIEW_TOP) nearPlane = 30.0f - sceneSize * 0.5f + 0.1f;
+            projection = glm::ortho(-half * aspect, half * aspect, -half, half, nearPlane, 100.0f);
+        }
+
+        // ---------- 8. draw ----------
+        glClearColor(0.02f, 0.02f, 0.03f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        // scene with B's lights (Lab 5 6_multiple_lights.cpp lines 407-408, 461-464)
+        lighting.use();
+        lighting.setMat4("projection", projection);
+        lighting.setMat4("view", view);
+        lighting.setVec3("viewPos", eye);
+        applyLights(lighting, currentScene->lights(), currentFrame, g_horror);
+        currentScene->draw(lighting);
+
+        // player: every view except FPS (in FPS you'd see the inside of her head)
+        bool firstPerson = perspective && !g_thirdPerson;
+        if (!firstPerson) {
+            // translate -> rotate -> scale (Lab4Camera 578-584). 90 - yaw turns a model that faces +Z toward forward()
+            glm::mat4 nurseMatrix = glm::translate(glm::mat4(1.0f), player.position);
+            nurseMatrix = glm::rotate(nurseMatrix, glm::radians(90.0f - player.yaw), glm::vec3(0.0f, 1.0f, 0.0f));
+            nurseMatrix = glm::scale(nurseMatrix, glm::vec3(NURSE_SCALE));
+            nurseMatrix = glm::translate(nurseMatrix, glm::vec3(0.0f, NURSE_LIFT, 0.0f));
+
+            // Lab 4 template lines 116-123: setMat4("model"), then draw
+            lighting.setMat4("model", nurseMatrix);
+            nurse.draw(lighting);
+        }
+
+        // HUD last: 2D on top of everything
+        hud.draw(g_viewMode);
+
+        // button labels and state in the window title (Lab4Camera 602-611)
+        if (currentFrame - lastTitleUpdate > 0.25f) {
+            char title[256];
+            std::snprintf(title, sizeof(title),
+                "Abandoned Hospital | Scene %d | View: %s%s%s | 1 Top 2 Front 3 Side 4 Persp | E use | F1/F2 scene | H horror",
+                currentScene == &scene1 ? 1 : 2,
+                VIEW_NAMES[g_viewMode],
+                g_viewMode == VIEW_PERSPECTIVE ? (g_thirdPerson ? " (TPS)" : " (FPS)") : "",
+                g_horror ? " | HORROR" : "");
+            glfwSetWindowTitle(window, title);
+            lastTitleUpdate = currentFrame;
+        }
 
         glfwSwapBuffers(window);
         glfwPollEvents();
