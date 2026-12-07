@@ -1,5 +1,6 @@
 #include "Lights.h"
 #include <cmath>   // sin (horror flicker)
+#include <glm/gtc/matrix_transform.hpp>
 
 const char* lightingVS = R"(
 #version 330 core
@@ -177,6 +178,7 @@ void applyLights(Shader& shader, const LightSetup& lights, float time, bool horr
     glm::vec3 dirColor   = lights.dirColor;
     glm::vec3 pointColor = lights.pointColor;
     glm::vec3 spotColor  = lights.spotColor;
+    glm::vec3 spotDir    = lights.spotDir;
     if (horror) {
         // Flicker = sin waves at different speeds and phases added together
         // (Lab 2 main.cpp: sin(t) pulse at lines 152-154, phase offsets at 183-185),
@@ -188,6 +190,12 @@ void applyLights(Shader& shader, const LightSetup& lights, float time, bool horr
         dirColor   = dirColor * bloodRed * 0.4f;         // darker, red moonlight
         pointColor = pointColor * bloodRed * flicker;    // red, flickering ceiling lamp
         spotColor  = spotColor * flicker;                // flickering flashlight
+
+        // Horror adaptation: initialization lab sine animation and Lab 4 GLM rotation.
+        float swayAngle = 5.0f * sin(time * 1.5f);
+        glm::mat4 sway = glm::mat4(1.0f);
+        sway = glm::rotate(sway, glm::radians(swayAngle), glm::vec3(0.0f, 0.0f, 1.0f));
+        spotDir = glm::mat3(sway) * spotDir;
     }
 
     // Project adaptation: scale each LightSetup base color by the original
@@ -213,7 +221,7 @@ void applyLights(Shader& shader, const LightSetup& lights, float time, bool horr
     shader.setFloat("pointLights[0].quadratic", 0.032f);
     // spotLight
     shader.setVec3("spotLight.position", lights.spotPos);
-    shader.setVec3("spotLight.direction", lights.spotDir);
+    shader.setVec3("spotLight.direction", spotDir);
     shader.setVec3("spotLight.ambient", spotColor * glm::vec3(0.0f, 0.0f, 0.0f));
     shader.setVec3("spotLight.diffuse", spotColor * glm::vec3(1.0f, 1.0f, 1.0f));
     shader.setVec3("spotLight.specular", spotColor * glm::vec3(1.0f, 1.0f, 1.0f));
