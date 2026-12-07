@@ -1,8 +1,15 @@
 #pragma once
 
-// TODO (Member A): keyboard and mouse input, plus interaction triggers.
-// Consult the supplied DMET 502 materials on keyboard and mouse input.
-// E is reserved for interaction. Do not use it for vertical camera movement.
+struct GLFWwindow;
 
-class Input {
-};
+// The 4 on-screen buttons, in order: key 1 = TOP ... key 4 = PERSPECTIVE
+enum ViewMode { VIEW_TOP, VIEW_FRONT, VIEW_SIDE, VIEW_PERSPECTIVE };
+
+extern ViewMode g_viewMode;     // which button is active
+extern bool g_thirdPerson;      // inside PERSPECTIVE: false = FPS, true = TPS
+extern bool g_interactRequested; // E was pressed; main.cpp handles it and sets it back to false
+extern int  g_sceneRequest;      // 1 = F1, 2 = F2, 0 = nothing; main.cpp handles it
+extern bool g_horror;            // H toggles
+
+void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods);
+void mouseButtonCallback(GLFWwindow* window, int button, int action, int mods);

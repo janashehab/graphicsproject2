@@ -2,12 +2,9 @@
 
 #include <glm/glm.hpp>
 
-// Lab 5 camera.h is the starting interface for Member A.
-// TODO (Member A): implement updateCameraVectors before using the camera to move or look.
-// Front, Right, and Up are not initialized for functional camera movement until that
-// function exists. This skeleton does not compute them.
-// E is reserved for interaction. It is not a camera key, and this camera has no
-// vertical movement. Lab 4's use of E to move up is not part of this interface.
+// Lab 5 camera.h, plus a "look at a target" option (Target / useTarget).
+// main.cpp uses it for the FPS look direction: set Yaw/Pitch, call updateCameraVectors(), read Front.
+// E is reserved for interaction, so this camera has no up/down movement key.
 
 enum Camera_Movement { FORWARD, BACKWARD, LEFT, RIGHT };
 
@@ -27,8 +24,6 @@ public:
     // Added msh fel labs aim the camera at a point badal front
     glm::vec3 Target = glm::vec3(0.0f);
     bool useTarget = false;
-
-
 
     Camera(glm::vec3 position = glm::vec3(0.0f, 0.0f, 3.0f), float yaw = -90.0f, float pitch = 0.0f);
     glm::mat4 GetViewMatrix() const;

@@ -78,4 +78,7 @@ target_include_directories(Project2 PRIVATE
     ${CMAKE_SOURCE_DIR}/src
     ${CMAKE_SOURCE_DIR}/external/glad/include
 )
+# lets main.cpp find assets/ no matter which folder the exe runs from
+target_compile_definitions(Project2 PRIVATE PROJECT_ROOT="${CMAKE_SOURCE_DIR}")
+
 target_link_libraries(Project2 PRIVATE glfw OpenGL::GL glm::glm assimp)

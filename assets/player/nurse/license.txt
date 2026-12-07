@@ -1,0 +1,11 @@
+Model Information:
+* title:	game-ready nurse
+* source:	https://sketchfab.com/3d-models/game-ready-nurse-03052faecb6b4f0680a126f25774adaa
+* author:	spartankaKst (https://sketchfab.com/spartankaKst)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "game-ready nurse" (https://sketchfab.com/3d-models/game-ready-nurse-03052faecb6b4f0680a126f25774adaa) by spartankaKst (https://sketchfab.com/spartankaKst) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
