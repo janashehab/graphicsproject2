@@ -20,6 +20,7 @@
 #include "Lights.h"
 #include "Scene1.h"
 #include "Scene2.h"
+#include "Audio.h"
 
 int g_screenWidth = 1280;
 int g_screenHeight = 720;
@@ -133,6 +134,10 @@ int main() {
     HUD hud;
     hud.init();
 
+    // Initialize sound effects
+    Audio audio;
+    audio.init();
+
     const char* VIEW_NAMES[4] = { "TOP", "FRONT", "SIDE", "PERSPECTIVE" };
     float lastTitleUpdate = 0.0f;
     float lastFrame = (float)glfwGetTime();
@@ -145,11 +150,19 @@ int main() {
 
         // ---------- 1. single-press requests from Input.cpp ----------
         if (g_sceneRequest != 0) {                                    // F1 / F2: switch scene
+
+            // Stop interaction sounds before switching scenes
+            audio.stopInteraction();
+
             cancelInteraction();
             currentScene = (g_sceneRequest == 1) ? (Scene*)&scene1 : (Scene*)&scene2;
             player.position = currentScene->spawnPoint();
             g_sceneRequest = 0;
+
+            // Play scene transition sound
+            audio.playTransition();
         }
+
         if (g_interactRequested) {                                    // E: try to interact
             g_interactRequested = false;
             if (g_interactState == IDLE) {
@@ -164,11 +177,23 @@ int main() {
 
         // ---------- 2. move the player (locked during an interaction), keep her inside the room ----------
         Bounds bounds = currentScene->bounds();
-        bool hasBounds = bounds.maxX > bounds.minX;                   // an empty scene returns all zeros
-        if (g_interactState == IDLE) {
+        bool hasBounds = bounds.maxX > bounds.minX; // an empty scene returns all zeros
+
+        // Save position before movement
+        glm::vec3 oldPosition = player.position;
+
+        if (g_interactState == IDLE)
+        {
             player.update(window, deltaTime);
-            if (hasBounds) player.clampToBounds(bounds);
+            if (hasBounds)
+                player.clampToBounds(bounds);
         }
+
+        // Check if the player moved
+        bool moving = glm::length(player.position - oldPosition) > 0.0001f;
+
+        // Update footsteps and horror sounds
+        audio.update(deltaTime, moving, g_horror);
 
         // ---------- 3. scene update (C/D: horror idle animations) ----------
         currentScene->update(deltaTime, currentFrame, g_horror);
@@ -225,14 +250,41 @@ int main() {
             float k = glm::min(g_interactTimer / FLY_TIME, 1.0f);    // 0 -> 1
             eye = glm::mix(eye, g_activeObject->camPos, k);          // Lab 3 mix(), on vec3
             target = glm::mix(target, g_activeObject->camTarget, k);
-            if (g_interactTimer >= FLY_TIME) { g_interactState = ANIMATING; g_interactTimer = 0.0f; }
+
+            if (g_interactTimer >= FLY_TIME)
+            {
+                g_interactState = ANIMATING;
+                g_interactTimer = 0.0f;
+
+                // Play the sound that matches the selected object
+                if (dynamic_cast<FlickeringHeartMonitor*>(g_activeObject) != nullptr)
+                {
+                    audio.playMonitor();
+                }
+                else if (dynamic_cast<PulsingOxygenTank*>(g_activeObject) != nullptr)
+                {
+                    audio.playOxygen();
+                }
+                else
+                {
+                    audio.playCreaking();
+                }
+            }
         }
         else if (g_interactState == ANIMATING) {
             g_interactTimer += deltaTime;
             g_activeObject->animate(g_interactTimer);                // C/D's animation
             eye = g_activeObject->camPos;
             target = g_activeObject->camTarget;
-            if (g_interactTimer >= g_activeObject->duration) { g_interactState = FLY_OUT; g_interactTimer = 0.0f; }
+
+            if (g_interactTimer >= g_activeObject->duration)
+            {
+                // Stop sound when the animation finishes
+                audio.stopInteraction();
+
+                g_interactState = FLY_OUT;
+                g_interactTimer = 0.0f;
+            }
         }
         else if (g_interactState == FLY_OUT) {
             g_interactTimer += deltaTime;
@@ -314,6 +366,9 @@ int main() {
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
+
+    // Release audio resources
+    audio.cleanup();
 
     glfwTerminate();
     return 0;

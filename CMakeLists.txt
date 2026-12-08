@@ -77,6 +77,8 @@ add_executable(Project2
 target_include_directories(Project2 PRIVATE
     ${CMAKE_SOURCE_DIR}/src
     ${CMAKE_SOURCE_DIR}/external/glad/include
+    ${CMAKE_SOURCE_DIR}/external/miniaudio
+
 )
 # lets main.cpp find assets/ no matter which folder the exe runs from
 target_compile_definitions(Project2 PRIVATE PROJECT_ROOT="${CMAKE_SOURCE_DIR}")
