@@ -336,6 +336,7 @@ int main() {
         controls.directionalEnabled = g_dirLightOn;
         controls.pointEnabled = g_pointLightOn;
         controls.spotEnabled = g_spotLightOn;
+        controls.fogEnabled = perspective;
         applyLights(lighting, currentScene->lights(), currentFrame, g_horror, controls);
 
         currentScene->draw(lighting);

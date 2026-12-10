@@ -46,6 +46,7 @@ struct LightControls {
     bool directionalEnabled = true;
     bool pointEnabled = true;
     bool spotEnabled = true;
+    bool fogEnabled = true;
 };
 
 void applyLights(Shader& shader, const LightSetup& lights, float time, bool horror,
