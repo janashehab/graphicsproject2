@@ -2,6 +2,7 @@
 
 #include "Scene.h"
 #include "Model.h"
+#include "Ground.h"
 
 #include <memory>
 
@@ -75,6 +76,7 @@ public:
 
 private:
     bool wasHorror = false;
+    std::unique_ptr<Ground> floor;
     std::unique_ptr<Model> operatingTable;
     std::unique_ptr<Model> medicalCabinet;
     std::unique_ptr<Model> ivStand;

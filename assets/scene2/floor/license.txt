@@ -1,0 +1,9 @@
+Seamless Floor Tiled Texture IV by -Arthur-
+Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
+License deed: https://creativecommons.org/licenses/by/4.0/
+Legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+Source: https://sketchfab.com/3d-models/seamless-floor-tiled-texture-iv-a2107c49d41544b09659530021aa9cf0
+
+The original FBX and textures are distributed here unchanged. The Project 2
+team's OBJ/MTL adaptation and added specular swatch are supplied under CC BY 4.0.
+See source_attribution.txt for the modifications.

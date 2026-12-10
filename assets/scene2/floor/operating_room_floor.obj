@@ -1,0 +1,15 @@
+# Converted from source/plane.fbx; see source_attribution.txt.
+mtllib operating_room_floor.mtl
+o OperatingRoomFloor
+v -4 0 4
+v 4 0 4
+v 4 0 -4
+v -4 0 -4
+vt -1 -1
+vt 2 -1
+vt 2 2
+vt -1 2
+vn 0 1 0
+usemtl OperatingRoomFloor
+f 1/1/1 2/2/1 3/3/1
+f 1/1/1 3/3/1 4/4/1

@@ -1,0 +1,15 @@
+Seamless Floor Tiled Texture IV
+Author: -Arthur- (https://sketchfab.com/.arthur)
+Source: https://sketchfab.com/3d-models/seamless-floor-tiled-texture-iv-a2107c49d41544b09659530021aa9cf0
+License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+
+Production conversion by the Project 2 team:
+- Kept the original binary FBX and all five original PNGs byte-for-byte.
+- Triangulated the original quad using its existing corner order and winding.
+- Baked the X-axis orientation and 4/3 footprint scale by mapping
+  mesh-local (x, y, 0) to (4x/3, 0, -4y/3). The OBJ is 8 x 8 at local Y = 0
+  with +Y normals. The scene places it at Y = -0.002.
+- Preserved the original UV0 corner values and three repeats per axis.
+- Bound the unchanged original base-color PNG as map_Kd.
+- Authored a uniform 4 x 4 RGB PNG (40, 40, 40) for the existing Phong
+  map_Ks sampler. The original metallic and roughness maps are archival.

@@ -192,6 +192,8 @@ Scene2::~Scene2() {
 
 
 void Scene2::load() {
+    floor = std::make_unique<Ground>("assets/scene2/floor/operating_room_floor.obj");
+
     // load models
     operatingTable = std::make_unique<Model>("assets/scene2/operatingTable/operating-table.obj");
     medicalCabinet = std::make_unique<Model>("assets/scene2/medicalCabinet/medicine-cabinet.obj");
@@ -226,6 +228,11 @@ void Scene2::update(float dt, float time, bool horror) {
 
 
 void Scene2::draw(Shader& shader) {
+    const glm::mat4 floorModel = glm::translate(
+        glm::mat4(1.0f), glm::vec3(0.0f, -0.002f, 0.0f));
+    shader.setVec3("uTint", 1.0f, 1.0f, 1.0f);
+    floor->draw(shader, floorModel);
+
     // walls
     shader.setMat4("model", glm::mat4(1.0f));
     shader.setVec3("uTint", 0.65f, 0.65f, 0.60f);
