@@ -12,3 +12,5 @@ struct Texture {
 };
 
 unsigned int TextureFromFile(const char* path, const std::string& directory);
+unsigned int fallbackDiffuseTexture();
+unsigned int fallbackSpecularTexture();
