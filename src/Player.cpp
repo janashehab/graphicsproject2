@@ -10,7 +10,7 @@ Player::Player(glm::vec3 startPos)
     lookPitch = 0.0f;
 }
 
-// Same formula as Lab4Camera updateCameraVectors, but pitch = 0 so she walks flat
+// Same formula as Lab4Camera updateCameraVectors, but pitch = 0 so the player walks flat
 glm::vec3 Player::forward() const
 {
     float yawRad = glm::radians(yaw);
@@ -43,7 +43,7 @@ void Player::update(GLFWwindow* window, float deltaTime)
     if (lookPitch < -60.0f) lookPitch = -60.0f;
 }
 
-// Keep her feet inside the room (lab: glm::clamp keeps a value between two limits)
+// Keep the feet inside the room (lab: glm::clamp keeps a value between two limits)
 void Player::clampToBounds(const Bounds& b)
 {
     position.x = glm::clamp(position.x, b.minX, b.maxX);
