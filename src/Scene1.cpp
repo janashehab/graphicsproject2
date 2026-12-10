@@ -163,6 +163,8 @@ void SlidingCurtain::draw(Shader& shader) {
 }
 
 void Scene1::load() {
+    floor = std::make_unique<Ground>(
+        "assets/models/ground/hospital_marble/hospital_marble.obj");
     bed = std::make_unique<Model>("assets/scene1/bed/bed.obj");
     chair = std::make_unique<Model>("assets/scene1/rockingChair/rocking_chair.obj");
     curtain = std::make_unique<Model>("assets/scene1/curtain/hospital_curtain.obj");
@@ -190,6 +192,12 @@ void Scene1::update(float, float time, bool horror) {
 }
 
 void Scene1::draw(Shader& shader) {
+    glm::mat4 floorModel = glm::translate(
+        glm::mat4(1.0f), glm::vec3(0.0f, -0.003223743f, 0.0f));
+    floorModel = glm::scale(floorModel, glm::vec3(1.6f, 1.0f, 1.6f));
+    shader.setVec3("uTint", 1.0f, 1.0f, 1.0f);
+    floor->draw(shader, floorModel);
+
     glm::mat4 model = glm::mat4(1.0f);
     shader.setMat4("model", glm::mat4(1.0f));
     walls->draw(shader);
