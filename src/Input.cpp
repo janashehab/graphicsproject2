@@ -8,6 +8,10 @@ bool g_thirdPerson = false;
 bool g_interactRequested = false;
 int  g_sceneRequest = 0;
 bool g_horror = false;
+int  g_lightLevel = 0;
+bool g_dirLightOn = true;
+bool g_pointLightOn = true;
+bool g_spotLightOn = true;
 
 // One function for both the keys and the mouse, so they always do the same thing
 static void pressButton(int button)
@@ -32,11 +36,14 @@ void keyCallback(GLFWwindow* window, int key, int /*scancode*/, int action, int 
     case GLFW_KEY_2: pressButton(VIEW_FRONT);       break;
     case GLFW_KEY_3: pressButton(VIEW_SIDE);        break;
     case GLFW_KEY_4: pressButton(VIEW_PERSPECTIVE); break;
-        case GLFW_KEY_E:  g_interactRequested = true; break;
+    case GLFW_KEY_E:  g_interactRequested = true; break;
     case GLFW_KEY_F1: g_sceneRequest = 1;         break;
     case GLFW_KEY_F2: g_sceneRequest = 2;         break;
     case GLFW_KEY_H:  g_horror = !g_horror;       break;
-
+    case GLFW_KEY_L:  g_lightLevel = (g_lightLevel + 1) % 4;  break;   // 0,1,2,3,0,...
+    case GLFW_KEY_7:  g_dirLightOn = !g_dirLightOn;           break;
+    case GLFW_KEY_8:  g_pointLightOn = !g_pointLightOn;       break;
+    case GLFW_KEY_9:  g_spotLightOn = !g_spotLightOn;         break;
     }
 }
 
