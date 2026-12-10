@@ -1,0 +1,3 @@
+newmtl OperatingRoomFloor
+map_Kd textures/Tile_Texture_IV_BaseColor.png
+map_Ks textures/Tile_Texture_IV_Specular.png
