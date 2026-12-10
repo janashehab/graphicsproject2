@@ -80,6 +80,7 @@ in vec2 TexCoords;
 uniform vec3 viewPos;
 uniform vec3 uTint;
 uniform bool uHorror;
+uniform bool uFogEnabled;
 uniform DirLight dirLight;
 uniform PointLight pointLights[NR_POINT_LIGHTS];
 uniform SpotLight spotLight;
@@ -105,7 +106,7 @@ void main()
     result += CalcSpotLight(spotLight, norm, FragPos, viewDir);
 
     FragColor = vec4(result * uTint, 1.0);
-    if (uHorror) {
+    if (uHorror && uFogEnabled) {
         // Project distance fog, applied after the lighting and object tint.
         float distance = length(viewPos - FragPos);
         float fogAmount = clamp((distance - 4.5) / 13.5, 0.0, 1.0);
@@ -217,6 +218,7 @@ void applyLights(Shader& shader, const LightSetup& lights, float time, bool horr
     // be sure to activate shader when setting uniforms/drawing objects
     shader.use();
     shader.setBool("uHorror", horror);
+    shader.setBool("uFogEnabled", controls.fogEnabled);
     shader.setVec3("uTint", 1.0f, 1.0f, 1.0f);
     shader.setFloat("material.shininess", 32.0f);
 
