@@ -1,0 +1,3 @@
+newmtl HospitalMarble
+map_Kd textures/Material_baseColor.jpeg
+map_Ks textures/Marble_specular.png

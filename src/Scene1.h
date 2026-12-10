@@ -2,6 +2,7 @@
 
 #include "Scene.h"
 #include "Model.h"
+#include "Ground.h"
 
 #include <memory>
 
@@ -77,6 +78,7 @@ public:
 
 private:
     bool wasHorror = false;
+    std::unique_ptr<Ground> floor;
     std::unique_ptr<Model> bed;   // empty until load() runs
     std::unique_ptr<Model> chair;
     std::unique_ptr<Model> curtain;

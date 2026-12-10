@@ -1,0 +1,8 @@
+TILABLE HOSPITAL MARBLE FLOOR LOW POLY
+Source: https://sketchfab.com/3d-models/tilable-hospital-marble-floor-low-poly-aaada64a8ab14eda9263afd5580eef87
+Author: THEAPPXR (https://sketchfab.com/oobexr)
+License: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Author must be credited. See license.txt in this directory for the required credit text.
+Package: Sketchfab converted glTF (external textures). Used unmodified for Member B Ground testing.
+
+Production adaptation by the Project 2 team: exported the original quad to OBJ/MTL with its positions, upward normals and winding preserved. Baked the original 2 x 2 base-color repeat into UV0 for the production OBJ loader. Kept the original base-color image and added a uniform RGB (56, 56, 56) Phong specular map. The original glTF and all original textures are retained. The adapted OBJ/MTL is provided under CC BY 4.0.
