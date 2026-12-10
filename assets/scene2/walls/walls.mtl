@@ -4,5 +4,6 @@ map_Kd wall.jpg
 
 newmtl trim
 Kd 0.25 0.35 0.30
+map_Kd ../diffuse_swatches/kd_064_089_077.png
 Ka 0.10 0.10 0.10
 Ks 0.10 0.10 0.10

@@ -17,6 +17,7 @@ map_Bump -bm 1.000000 iv-stand_body_normal.jpg
 
 newmtl iv-stand_fluid_blau_x
 Kd 0.270498 0.533276 0.806952
+map_Kd ../diffuse_swatches/kd_069_136_206.png
 Ks 0.500000 0.500000 0.500000
 Ke 0.000000 0.000000 0.000000
 Ni 1.500000
@@ -30,6 +31,7 @@ Pcr 0.030000
 
 newmtl iv-stand_glass_x
 Kd 0.723055 0.879622 0.904661
+map_Kd ../diffuse_swatches/kd_184_224_231.png
 Ks 0.500000 0.500000 0.500000
 Ke 0.000000 0.000000 0.000000
 Ni 1.500000
@@ -43,6 +45,7 @@ Pcr 0.030000
 
 newmtl iv-stand_glow_blau_x
 Kd 0.270498 0.533276 0.806952
+map_Kd ../diffuse_swatches/kd_069_136_206.png
 Ks 0.500000 0.500000 0.500000
 Ke 0.405747 0.799915 1.210428
 Ni 1.500000
@@ -56,6 +59,7 @@ Pcr 0.030000
 
 newmtl iv-stand_glow_gelb_x
 Kd 0.887923 0.644480 0.194618
+map_Kd ../diffuse_swatches/kd_226_164_050.png
 Ks 0.500000 0.500000 0.500000
 Ke 1.331885 0.966719 0.291927
 Ni 1.500000
@@ -69,6 +73,7 @@ Pcr 0.030000
 
 newmtl iv-stand_glow_mint_x
 Kd 0.341914 0.693872 0.577580
+map_Kd ../diffuse_swatches/kd_087_177_147.png
 Ks 0.500000 0.500000 0.500000
 Ke 0.512872 1.040808 0.866371
 Ni 1.500000
