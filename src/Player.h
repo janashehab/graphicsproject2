@@ -10,8 +10,8 @@ const float PLAYER_TURN_SPEED = 90.0f;    // degrees per second, same as Lab4 AR
 
 class Player {
 public:
-    glm::vec3 position;      // her feet, y = 0
-    float yaw;               // which way she faces (-90 = looking down -Z, like the lab camera)
+    glm::vec3 position;      // the feet, y = 0
+    float yaw;               // which way the player faces (-90 = looking down -Z, like the lab camera)
     float lookPitch;         // up/down, only the camera uses this
 
     Player(glm::vec3 startPos = glm::vec3(0.0f, 0.0f, 0.0f));
@@ -20,5 +20,5 @@ public:
     glm::vec3 right() const;
 
     void update(GLFWwindow* window, float deltaTime);   // WASD + arrows, all * deltaTime
-    void clampToBounds(const Bounds& b);                // keep her inside the room
+    void clampToBounds(const Bounds& b);                // keep the player inside the room
 };

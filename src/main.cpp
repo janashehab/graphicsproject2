@@ -44,7 +44,7 @@ static Interactable* g_activeObject = nullptr;
 static float g_interactTimer = 0.0f;
 const float FLY_TIME = 0.8f;      // seconds to glide in / out
 
-// Which object can she use right now? The nearest one that is in range AND inside its viewing angle.
+// Which object can the player use right now? The nearest one that is in range AND inside its viewing angle.
 // Same test as the Lab 5 spotlight: dot(direction to point, facing direction) > cos(angle)
 static Interactable* findInteractable(Scene* scene)
 {
@@ -103,7 +103,7 @@ int main() {
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);
     glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
-    glfwSetKeyCallback(window, keyCallback);                 // single presses: Esc, E, 1-4, F1/F2, H
+    glfwSetKeyCallback(window, keyCallback);                 // single presses: Esc, E, 1-4, F1/F2, H, L, 7-9
     glfwSetMouseButtonCallback(window, mouseButtonCallback); // clicking the HUD buttons
 
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
@@ -125,10 +125,9 @@ int main() {
     player.position = currentScene->spawnPoint();
 
     // ---------- Player model (Step 7, Lab 4 template line 95: load once, before the loop) ----------
-    // "game-ready nurse" by spartankaKst (Sketchfab, CC-BY-4.0)
-    Model nurse("assets/player/nurse/scene.gltf");
-    const float NURSE_SCALE = 0.0095f;     // the file is in cm and 180 tall -> 1.7 m
-    const float NURSE_LIFT = 161.6f;       // the file's origin is at her eyes -> lift her (in file units) so her feet are at y = 0
+    // Doctor character from Mixamo (Adobe, free to use), idle pose frozen in Blender
+    Model doctor("assets/player/doctor/scene.gltf");
+    const float DOCTOR_SCALE = 1.0f;       // the file is already in metres (1.77 m tall), feet at y = 0
 
     // ---------- HUD: the 4 view buttons (Step 9) ----------
     HUD hud;
@@ -141,6 +140,7 @@ int main() {
     const char* VIEW_NAMES[4] = { "TOP", "FRONT", "SIDE", "PERSPECTIVE" };
     float lastTitleUpdate = 0.0f;
     float lastFrame = (float)glfwGetTime();
+    const float LIGHT_LEVELS[4] = { 1.0f, 0.6f, 0.3f, 1.5f };   // L cycles through these
 
     while (!glfwWindowShouldClose(window)) {
         // ---------- 0. time: everything that moves is multiplied by deltaTime ----------
@@ -175,7 +175,7 @@ int main() {
             }
         }
 
-        // ---------- 2. move the player (locked during an interaction), keep her inside the room ----------
+        // ---------- 2. move the player (locked during an interaction), keep them inside the room ----------
         Bounds bounds = currentScene->bounds();
         bool hasBounds = bounds.maxX > bounds.minX; // an empty scene returns all zeros
 
@@ -212,7 +212,7 @@ int main() {
 
         if (perspective) {
             if (!g_thirdPerson) {
-                // FPS: the camera is her eyes, looking where she looks (yaw + lookPitch)
+                // FPS: the camera is the player's eyes, looking where they look (yaw + lookPitch)
                 camera.Position = player.position + glm::vec3(0.0f, 1.6f, 0.0f);
                 camera.Yaw = player.yaw;
                 camera.Pitch = player.lookPitch;
@@ -220,7 +220,7 @@ int main() {
                 eye = camera.Position;
                 target = camera.Position + camera.Front;
             } else {
-                // TPS: behind, above and a bit to the right, looking at her shoulders
+                // TPS: behind, above and a bit to the right, looking at the shoulders
                 eye = player.position - player.forward() * 2.5f
                     + player.right() * 0.5f + glm::vec3(0.0f, 2.0f, 0.0f);
                 target = player.position + glm::vec3(0.0f, 1.5f, 0.0f);
@@ -330,21 +330,27 @@ int main() {
         lighting.setMat4("projection", projection);
         lighting.setMat4("view", view);
         lighting.setVec3("viewPos", eye);
-        applyLights(lighting, currentScene->lights(), currentFrame, g_horror);
+        // L / 7 / 8 / 9 from Input.cpp -> B's LightControls (Lights.h)
+        LightControls controls;
+        controls.intensity = LIGHT_LEVELS[g_lightLevel];
+        controls.directionalEnabled = g_dirLightOn;
+        controls.pointEnabled = g_pointLightOn;
+        controls.spotEnabled = g_spotLightOn;
+        applyLights(lighting, currentScene->lights(), currentFrame, g_horror, controls);
+
         currentScene->draw(lighting);
 
-        // player: every view except FPS (in FPS you'd see the inside of her head)
+        // player: every view except FPS (in FPS you'd see the inside of the head)
         bool firstPerson = perspective && !g_thirdPerson;
         if (!firstPerson) {
             // translate -> rotate -> scale (Lab4Camera 578-584). 90 - yaw turns a model that faces +Z toward forward()
-            glm::mat4 nurseMatrix = glm::translate(glm::mat4(1.0f), player.position);
-            nurseMatrix = glm::rotate(nurseMatrix, glm::radians(90.0f - player.yaw), glm::vec3(0.0f, 1.0f, 0.0f));
-            nurseMatrix = glm::scale(nurseMatrix, glm::vec3(NURSE_SCALE));
-            nurseMatrix = glm::translate(nurseMatrix, glm::vec3(0.0f, NURSE_LIFT, 0.0f));
+            glm::mat4 doctorMatrix = glm::translate(glm::mat4(1.0f), player.position);
+            doctorMatrix = glm::rotate(doctorMatrix, glm::radians(90.0f - player.yaw), glm::vec3(0.0f, 1.0f, 0.0f));
+            doctorMatrix = glm::scale(doctorMatrix, glm::vec3(DOCTOR_SCALE));
 
             // Lab 4 template lines 116-123: setMat4("model"), then draw
-            lighting.setMat4("model", nurseMatrix);
-            nurse.draw(lighting);
+            lighting.setMat4("model", doctorMatrix);
+            doctor.draw(lighting);
         }
 
         // HUD last: 2D on top of everything
@@ -354,11 +360,16 @@ int main() {
         if (currentFrame - lastTitleUpdate > 0.25f) {
             char title[256];
             std::snprintf(title, sizeof(title),
-                "Abandoned Hospital | Scene %d | View: %s%s%s | 1 Top 2 Front 3 Side 4 Persp | E use | F1/F2 scene | H horror",
+                "Abandoned Hospital | Scene %d | View: %s%s%s | Light %d%% [%s%s%s] | 1-4 views | E use | F1/F2 | H | L 7 8 9 lights",
                 currentScene == &scene1 ? 1 : 2,
                 VIEW_NAMES[g_viewMode],
                 g_viewMode == VIEW_PERSPECTIVE ? (g_thirdPerson ? " (TPS)" : " (FPS)") : "",
-                g_horror ? " | HORROR" : "");
+                g_horror ? " | HORROR" : "",
+                (int)(LIGHT_LEVELS[g_lightLevel] * 100.0f),
+                g_dirLightOn ? "D" : "-",
+                g_pointLightOn ? "P" : "-",
+                g_spotLightOn ? "S" : "-");
+
             glfwSetWindowTitle(window, title);
             lastTitleUpdate = currentFrame;
         }
