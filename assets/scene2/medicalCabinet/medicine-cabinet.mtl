@@ -45,6 +45,7 @@ map_Bump -bm 1.000000 medicine-cabinet_door_right_normal.jpg
 
 newmtl medicine-cabinet_glass_x
 Kd 0.723055 0.879622 0.904661
+map_Kd ../diffuse_swatches/kd_184_224_231.png
 Ks 0.500000 0.500000 0.500000
 Ke 0.000000 0.000000 0.000000
 Ni 1.500000
@@ -58,6 +59,7 @@ Pcr 0.030000
 
 newmtl medicine-cabinet_glass_x.001
 Kd 0.723055 0.879622 0.904661
+map_Kd ../diffuse_swatches/kd_184_224_231.png
 Ks 0.500000 0.500000 0.500000
 Ke 0.000000 0.000000 0.000000
 Ni 1.500000

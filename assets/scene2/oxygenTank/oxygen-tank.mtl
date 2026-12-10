@@ -17,6 +17,7 @@ map_Bump -bm 1.000000 oxygen-tank_body_normal.jpg
 
 newmtl oxygen-tank_glow_cyan_x
 Kd 0.201556 0.651406 0.806952
+map_Kd ../diffuse_swatches/kd_051_166_206.png
 Ks 0.500000 0.500000 0.500000
 Ke 0.302334 0.977108 1.210428
 Ni 1.500000
@@ -30,6 +31,7 @@ Pcr 0.030000
 
 newmtl oxygen-tank_glow_orange_x
 Kd 0.913099 0.391572 0.144128
+map_Kd ../diffuse_swatches/kd_233_100_037.png
 Ks 0.500000 0.500000 0.500000
 Ke 0.547859 0.234943 0.086477
 Ni 1.500000
