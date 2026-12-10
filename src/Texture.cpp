@@ -41,7 +41,36 @@ unsigned int TextureFromFile(const char* path, const std::string& directory)
     {
         std::cerr << "Texture failed to load at path: " << filename << std::endl;
         stbi_image_free(data);
+        glDeleteTextures(1, &textureID);
+        return 0;
     }
 
     return textureID;
+}
+
+namespace {
+unsigned int makeSolidTexture(unsigned char value)
+{
+    const unsigned char pixel[] = {value, value, value, 255};
+    unsigned int id = 0;
+    glGenTextures(1, &id);
+    glBindTexture(GL_TEXTURE_2D, id);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0,
+                 GL_RGBA, GL_UNSIGNED_BYTE, pixel);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    return id;
+}
+}
+
+unsigned int fallbackDiffuseTexture()
+{
+    static const unsigned int id = makeSolidTexture(255);
+    return id;
+}
+
+unsigned int fallbackSpecularTexture()
+{
+    static const unsigned int id = makeSolidTexture(0);
+    return id;
 }

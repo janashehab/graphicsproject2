@@ -33,28 +33,27 @@ public:
 
     void Draw(Shader& shader)
     {
-        unsigned int diffuseNr = 1;
-        unsigned int specularNr = 1;
-
-        for (unsigned int i = 0; i < textures.size(); i++)
-        {
-            glActiveTexture(GL_TEXTURE0 + i); // activate texture unit i before binding
-
-            std::string number;
-            std::string name = textures[i].type;
-            if (name == "texture_diffuse")
-                number = std::to_string(diffuseNr++);
-            else if (name == "texture_specular")
-                number = std::to_string(specularNr++);
-
-            shader.setInt(("material." + name + number), i);
-            glBindTexture(GL_TEXTURE_2D, textures[i].id);
+        unsigned int diffuse = 0;
+        unsigned int specular = 0;
+        for (const Texture& texture : textures) {
+            if (texture.id == 0) continue;
+            if (diffuse == 0 && texture.type == "texture_diffuse")
+                diffuse = texture.id;
+            else if (specular == 0 && texture.type == "texture_specular")
+                specular = texture.id;
         }
-        glActiveTexture(GL_TEXTURE0); // reset to a sane default for whatever draws next
+
+        shader.setInt("material.texture_diffuse1", 0);
+        shader.setInt("material.texture_specular1", 1);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, diffuse != 0 ? diffuse : fallbackDiffuseTexture());
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, specular != 0 ? specular : fallbackSpecularTexture());
 
         glBindVertexArray(VAO);
         glDrawElements(GL_TRIANGLES, (unsigned int)indices.size(), GL_UNSIGNED_INT, 0);
         glBindVertexArray(0);
+        glActiveTexture(GL_TEXTURE0);
     }
 
 private:

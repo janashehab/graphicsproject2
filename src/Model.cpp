@@ -107,6 +107,7 @@ std::vector<Texture> Model::loadMaterialTextures(aiMaterial* mat, aiTextureType 
             if (std::strcmp(textures_loaded[j].path.c_str(), str.C_Str()) == 0)
             {
                 textures.push_back(textures_loaded[j]);
+                textures.back().type = typeName;
                 alreadyLoaded = true;
                 break;
             }
