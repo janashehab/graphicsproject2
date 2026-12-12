@@ -4,21 +4,21 @@
 
 Camera::Camera(glm::vec3 position, float yaw, float pitch)
     : Position(position), WorldUp(0.0f, 1.0f, 0.0f), Yaw(yaw), Pitch(pitch) {
-    updateCameraVectors();          // without this, Front/Right/Up are garbage
+    updateCameraVectors();          //mengher el call di front/Right/Up are garbage initially
 }
 
 glm::mat4 Camera::GetViewMatrix() const {
-    if (useTarget)                                     // extraaa ( look at a point)
+    if (useTarget)                                     // law true yb2a aim at target badal front
         return glm::lookAt(Position, Target, WorldUp);
-    return glm::lookAt(Position, Position + Front, Up); // from labs (look along Front)
+    return glm::lookAt(Position, Position + Front, Up); // look along front aady
 }
 
-void Camera::ProcessKeyboard(Camera_Movement direction, float deltaTime) {
-    float velocity = MovementSpeed * deltaTime;
-    if (direction == FORWARD)  Position += Front * velocity;
+void Camera::ProcessKeyboard(Camera_Movement direction, float deltaTime) { //camera moves along frnt/right
+float velocity = MovementSpeed * deltaTime;
+    if (direction == FORWARD) Position += Front * velocity;
     if (direction == BACKWARD) Position -= Front * velocity;
     if (direction == LEFT)     Position -= Right * velocity;
-    if (direction == RIGHT)    Position += Right * velocity;
+    if (direction == RIGHT)   Position += Right * velocity;
 }
 
 void Camera::ProcessMouseMovement(float xoffset, float yoffset) {
@@ -29,11 +29,14 @@ void Camera::ProcessMouseMovement(float xoffset, float yoffset) {
     updateCameraVectors();
 }
 
-void Camera::ProcessMouseScroll(float yoffset) {
-    Zoom -= yoffset;
-    if (Zoom < 1.0f)  Zoom = 1.0f;
-    if (Zoom > 45.0f) Zoom = 45.0f;
-}
+        void Camera::ProcessMouseScroll(float yoffset) {
+            Zoom -= yoffset;
+            if (Zoom < 1.0f)  Zoom = 1.0f;
+            if (Zoom > 45.0f) Zoom = 45.0f;
+        }
+
+
+
 
 void Camera::updateCameraVectors() {
     glm::vec3 front;

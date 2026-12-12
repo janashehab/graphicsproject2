@@ -2,9 +2,9 @@
 
 #include <glm/glm.hpp>
 
-// Lab 5 camera.h, plus a "look at a target" option (Target / useTarget).
-// main.cpp uses it for the FPS look direction: set Yaw/Pitch, call updateCameraVectors(), read Front.
-// E is reserved for interaction, so this camera has no up/down movement key.
+
+ 
+
 
 enum Camera_Movement { FORWARD, BACKWARD, LEFT, RIGHT };
 
@@ -21,7 +21,7 @@ public:
     float MouseSensitivity = 0.1f;
     float Zoom = 45.0f;
 
-    // Added msh fel labs aim the camera at a point badal front
+    // aashan n-aim the camera at a point badal front (lama tb2a true)
     glm::vec3 Target = glm::vec3(0.0f);
     bool useTarget = false;
 
