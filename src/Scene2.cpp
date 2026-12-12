@@ -151,8 +151,8 @@ PulsingOxygenTank::PulsingOxygenTank(Model* tankModel) {
     position = glm::vec3(3.0f, 0.0f, -1.5f);
     range = 2.0f;
     maxAngleDeg = 45.0f;
-    camPos = glm::vec3(1.3f, 1.4f, -1.5f);
-    camTarget = glm::vec3(3.0f, 0.7f, -1.5f);
+    camPos = glm::vec3(0.5f, 1.4f, -1.5f);
+    camTarget = glm::vec3(3.0f, 0.9f, -1.5f);
     duration = 4.0f;
 }
 
@@ -318,7 +318,7 @@ LightSetup Scene2::lights() {
 
 // Player starting position
 glm::vec3 Scene2::spawnPoint() {
-    return glm::vec3(0.0f, 0.0f, 3.6f);
+    return glm::vec3(0.0f, 0.0f, 2.4f);   // not 3.6: against the wall there is no room for the third-person camera
 }
 
 

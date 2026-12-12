@@ -7,7 +7,7 @@ RockingChair::RockingChair(Model* chairModel) : model(chairModel) {
     range = 1.8f;
     maxAngleDeg = 40.0f;
     camPos = glm::vec3(0.87f, 1.2f, -0.07f);   // in front of the chair
-    camTarget = glm::vec3(2.0f, 0.55f, -1.2f);
+    camTarget = glm::vec3(2.0f, 0.75f, -1.2f);
     duration = 4.0f;
 }
 
@@ -91,7 +91,7 @@ FlickeringTV::FlickeringTV(Model* body, Model* screen) : bodyModel(body), screen
     position = glm::vec3(0.0f, 0.6f, 0.9f);        // on top of the stool
     range = 2.2f;
     maxAngleDeg = 45.0f;
-    camPos = glm::vec3(0.0f, 1.0f, -0.4f);          // in front of the screen
+    camPos = glm::vec3(0.0f, 1.0f, 2.2f);          // in front of the screen
     camTarget = glm::vec3(0.0f, 0.85f, 0.9f);
     duration = 4.0f;
 }
