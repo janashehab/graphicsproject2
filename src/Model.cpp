@@ -98,6 +98,7 @@ std::vector<Texture> Model::loadMaterialTextures(aiMaterial* mat, aiTextureType 
     std::vector<Texture> textures;
     for (unsigned int i = 0; i < mat->GetTextureCount(type); i++)
     {
+        //We compare the requested texture's path against previously loaded texture paths.
         aiString str;
         mat->GetTexture(type, i, &str);
 
@@ -107,6 +108,7 @@ std::vector<Texture> Model::loadMaterialTextures(aiMaterial* mat, aiTextureType 
             if (std::strcmp(textures_loaded[j].path.c_str(), str.C_Str()) == 0)
             {
                 textures.push_back(textures_loaded[j]);
+                //law ha reuse same texture for diff purpose
                 textures.back().type = typeName;
                 alreadyLoaded = true;
                 break;

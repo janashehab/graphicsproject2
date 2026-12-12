@@ -178,10 +178,18 @@ vec3 CalcSpotLight(SpotLight light, vec3 normal, vec3 fragPos, vec3 viewDir)
     return (ambient + diffuse + specular);
 }
 )";
-
+// Fog starts at 4.5 units from the camera and reaches full opacity at 18 units.
+//ambient is the min intensity the object recieves even when not facing light
+//diffuse creates the main shading effect, the brightness of the object depends on how much it is facing the light
+//specular creates the shiny effect, the brighter the object is, the shinier it is
+//light.specular is the color and strength of the specular highlight
+//material.shininess is the ad eh el highlight kebeer fil object(lama bazawwed,el spot bts8ar w sharper)
+//texture(material.texture_specular1, TexCoords) is the specular map(which part of the object is shiny)
+//texture(material.texture_diffuse1, TexCoords) is the diffuse map(which part of the object is dark)
 
 void applyLights(Shader& shader, const LightSetup& lights, float time, bool horror,
                  const LightControls& controls) {
+                    //controls di constant law mahatenahash el default light controls is callled
     // Horror mode: the same lab lighting, but with colours that flicker and turn red.
     // Normal mode passes the scene's colours through unchanged.
     glm::vec3 dirColor   = lights.dirColor;
@@ -190,9 +198,15 @@ void applyLights(Shader& shader, const LightSetup& lights, float time, bool horr
     glm::vec3 spotDir    = lights.spotDir;
     if (horror) {
         // Flicker = sin waves at different speeds and phases added together
-        // (Lab 2 main.cpp: sin(t) pulse at lines 152-154, phase offsets at 183-185),
-        // so it looks irregular instead of a smooth pulse.
+        // shaklo irregular instead of a smooth pulse.
+        //brighness multiplier that changes with time
+        //baseline brighness = max+lower range  /2
+        //amplitude=max-lower range /2
         float flicker = 0.6f + 0.25f * sin(time * 13.0f) + 0.15f * sin(time * 31.0f + 2.094f);
+        //slower sin wave
+        //sin generates mn -1 -> 1
+        //checks at threshold 0.95
+        //we check the condition every frame, but it becomes true less frequently because the sine wave is slower.
         if (sin(time * 2.3f) > 0.95f) flicker = 0.05f;   // short blackouts now and then
 
         glm::vec3 bloodRed(1.0f, 0.70f, 0.55f);
@@ -200,28 +214,27 @@ void applyLights(Shader& shader, const LightSetup& lights, float time, bool horr
         pointColor = pointColor * bloodRed * flicker;    // red, flickering ceiling lamp
         spotColor  = spotColor * flicker;                // flickering flashlight
 
-        // Horror adaptation: initialization lab sine animation and Lab 4 GLM rotation.
+        //btrooh +-5 degrees
         float swayAngle = 5.0f * sin(time * 1.5f);
         glm::mat4 sway = glm::mat4(1.0f);
         sway = glm::rotate(sway, glm::radians(swayAngle), glm::vec3(0.0f, 0.0f, 1.0f));
         spotDir = glm::mat3(sway) * spotDir;
     }
 
-    // Apply the demo controls to this draw's light colors.
+
     dirColor *= controls.directionalEnabled ? controls.intensity : 0.0f;
     pointColor *= controls.pointEnabled ? controls.intensity : 0.0f;
     spotColor *= controls.spotEnabled ? controls.intensity : 0.0f;
 
-    // Project adaptation: scale each LightSetup base color by the original
-    // lab ambient, diffuse, and specular coefficient vectors.
 
-    // be sure to activate shader when setting uniforms/drawing objects
+
     shader.use();
     shader.setBool("uHorror", horror);
     shader.setBool("uFogEnabled", controls.fogEnabled);
     shader.setVec3("uTint", 1.0f, 1.0f, 1.0f);
     shader.setFloat("material.shininess", 32.0f);
-
+// 1/kc+ll+qd^2
+//larger den means weaker light
     // directional light
     shader.setVec3("dirLight.direction", lights.dirDir);
     shader.setVec3("dirLight.ambient", dirColor * glm::vec3(0.05f, 0.05f, 0.05f));
@@ -232,12 +245,14 @@ void applyLights(Shader& shader, const LightSetup& lights, float time, bool horr
     shader.setVec3("pointLights[0].ambient", pointColor * glm::vec3(0.05f, 0.05f, 0.05f));
     shader.setVec3("pointLights[0].diffuse", pointColor * glm::vec3(0.8f, 0.8f, 0.8f));
     shader.setVec3("pointLights[0].specular", pointColor * glm::vec3(1.0f, 1.0f, 1.0f));
+    //how light weakens with distance
     shader.setFloat("pointLights[0].constant", 1.0f);
     shader.setFloat("pointLights[0].linear", 0.09f);
     shader.setFloat("pointLights[0].quadratic", 0.032f);
     // spotLight
     shader.setVec3("spotLight.position", lights.spotPos);
     shader.setVec3("spotLight.direction", spotDir);
+    //no background color
     shader.setVec3("spotLight.ambient", spotColor * glm::vec3(0.0f, 0.0f, 0.0f));
     shader.setVec3("spotLight.diffuse", spotColor * glm::vec3(1.0f, 1.0f, 1.0f));
     shader.setVec3("spotLight.specular", spotColor * glm::vec3(1.0f, 1.0f, 1.0f));

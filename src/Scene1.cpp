@@ -194,6 +194,7 @@ void Scene1::update(float, float time, bool horror) {
 void Scene1::draw(Shader& shader) {
     glm::mat4 floorModel = glm::translate(
         glm::mat4(1.0f), glm::vec3(0.0f, -0.003223743f, 0.0f));
+        //dowloaded model 5x5
     floorModel = glm::scale(floorModel, glm::vec3(1.6f, 1.0f, 1.6f));
     shader.setVec3("uTint", 1.0f, 1.0f, 1.0f);
     floor->draw(shader, floorModel);
