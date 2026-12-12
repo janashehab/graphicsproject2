@@ -1,16 +1,13 @@
 #ifndef MESH_H
 #define MESH_H
-
 #include <glad/glad.h>
 #include <glm/glm.hpp>
-
 #include <string>
 #include <vector>
-
 #include "Shader.h"
 #include "Texture.h"
 
-// vertex=pos+normal+texture
+//every vertex contains pos,normal and vertex coordinates
 struct Vertex {
     glm::vec3 Position;
     glm::vec3 Normal;

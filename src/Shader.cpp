@@ -72,10 +72,6 @@ void Shader::use() const
 
 void Shader::setBool(const std::string& name, bool value) const
 {
-    //name of uniform variable
-    //value-true or false
-    //loc-find variable insie program
-    //send value to processor as 0 or 1
     glUniform1i(glGetUniformLocation(ID, name.c_str()), (int)value);
 }
 

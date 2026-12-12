@@ -25,13 +25,16 @@ unsigned int TextureFromFile(const char* path, const std::string& directory)
         glBindTexture(GL_TEXTURE_2D, textureID);
         //upload image lel gpu
         glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
-        //create prog smaller versions of texture
+        //sampling (smaller versions aashan lama a mini)
         glGenerateMipmap(GL_TEXTURE_2D);
 
         //repeat the image if its texture coordinates go beyond the normal range
+        //law stretch GL_CLAMP_TOEDGE
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        //object is far FL_NEAREST law aayza pixelated
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        //object is close
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
         //free mem
@@ -48,6 +51,8 @@ unsigned int TextureFromFile(const char* path, const std::string& directory)
     return textureID;
 }
 
+//el model byprocess kl mesh lwahdaha
+///law el mesh msh assigned texture lazm ahot default 3shan maystakhdmsh eli ablo
 namespace {
 unsigned int makeSolidTexture(unsigned char value)
 {
@@ -64,7 +69,7 @@ unsigned int makeSolidTexture(unsigned char value)
 }
 
 unsigned int fallbackDiffuseTexture()
-{
+{//solid white texture
     static const unsigned int id = makeSolidTexture(255);
     return id;
 }

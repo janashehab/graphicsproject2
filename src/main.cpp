@@ -349,10 +349,12 @@ int main() {
         lighting.setVec3("viewPos", eye);
         // L / 7 / 8 / 9 from Input.cpp -> B's LightControls (Lights.h)
         LightControls controls;
+        //every time we press L, we change the light level
         controls.intensity = LIGHT_LEVELS[g_lightLevel];
         controls.directionalEnabled = g_dirLightOn;
         controls.pointEnabled = g_pointLightOn;
         controls.spotEnabled = g_spotLightOn;
+        //if we are in perspective view, we enable fog,also horror must be enabled
         controls.fogEnabled = perspective;
         applyLights(lighting, currentScene->lights(), currentFrame, g_horror, controls);
 
