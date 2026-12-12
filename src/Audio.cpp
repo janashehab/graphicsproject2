@@ -1,3 +1,4 @@
+// Compile the miniaudio implementation in this file only
 #define MINIAUDIO_IMPLEMENTATION
 #include "Audio.h"
 #include <iostream>
@@ -23,6 +24,7 @@ bool Audio::init()
         &oxygen
     };
 
+    // Keep the paths in the same order as the sound pointers
     const char* paths[] = {
         PROJECT_ROOT "/assets/sounds/footsteps.mp3",
         PROJECT_ROOT "/assets/sounds/creaking.mp3",
@@ -41,6 +43,7 @@ bool Audio::init()
         {
             std::cout << "Failed to load: " << paths[i] << "\n";
 
+            // Release only the sounds that loaded successfully
             for (int j = 0; j < i; j++)
             {
                 ma_sound_uninit(sounds[j]);
@@ -66,7 +69,7 @@ bool Audio::init()
     ma_sound_set_volume(&monitor, 0.65f);
     ma_sound_set_volume(&oxygen, 0.9f);
 
-    // Adjust walking speed
+    // Slow down the footstep recording to better match player movement
     ma_sound_set_pitch(&footsteps, 0.8f);
 
     initialized = true;
@@ -82,6 +85,7 @@ void Audio::update(float dt, bool moving, bool horror)
     // Footsteps only while moving
     if (moving == true)
     {
+        // Do not restart the recording every frame
         if (ma_sound_is_playing(&footsteps) == false)
         {
             ma_sound_start(&footsteps);
@@ -138,8 +142,9 @@ void Audio::playCreaking()
     if (initialized == false)
         return;
 
-    stopInteraction();
+    stopInteraction(); // avoid overlapping object sounds
 
+    // Start the recording from the beginning
     ma_sound_seek_to_pcm_frame(&creaking, 0);
     ma_sound_start(&creaking);
 }
@@ -150,8 +155,9 @@ void Audio::playMonitor()
     if (initialized == false)
         return;
 
-    stopInteraction();
+    stopInteraction(); // avoid overlapping object sounds
 
+    // Start the recording from the beginning
     ma_sound_seek_to_pcm_frame(&monitor, 0);
     ma_sound_start(&monitor);
 }
@@ -162,8 +168,9 @@ void Audio::playOxygen()
     if (initialized == false)
         return;
 
-    stopInteraction();
+    stopInteraction(); // avoid overlapping object sounds
 
+    // Start the recording from the beginning
     ma_sound_seek_to_pcm_frame(&oxygen, 0);
     ma_sound_start(&oxygen);
 }
@@ -204,6 +211,7 @@ void Audio::cleanup()
     ma_sound_uninit(&monitor);
     ma_sound_uninit(&oxygen);
 
+    // Release the engine after all sounds have been released
     ma_engine_uninit(&engine);
 
     initialized = false;

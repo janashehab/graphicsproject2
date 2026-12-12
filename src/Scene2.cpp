@@ -7,16 +7,22 @@
 // Wheelchair
 MovingWheelchair::MovingWheelchair(Model* wheelchairModel) {
     model = wheelchairModel;
+    // World coordinates: X and Z on the floor, Y is height.
     position = glm::vec3(-2.8f, 0.0f, 0.5f);
+    // Maximum interaction distance and allowed angle from the player facing direction.
     range = 2.0f;
     maxAngleDeg = 45.0f;
+    // Camera position and the point it looks at during interaction.
     camPos = glm::vec3(-0.8f, 1.4f, 0.5f);
     camTarget = glm::vec3(-2.8f, 0.6f, 0.5f);
+    // Interaction animation lasts 4 seconds.
     duration = 4.0f;
 }
 
 void MovingWheelchair::animate(float t) {
     interacting = true;
+    // Sine ranges from -1 to 1, so the offset is between -0.5 and 0.5 m.
+    // PI gives one full cycle every 2 seconds; t is elapsed interaction time.
     offset = 0.5f * std::sin(t * 3.14159f); // move back and forth
 }
 
@@ -26,22 +32,32 @@ void MovingWheelchair::reset() {
 }
 
 void MovingWheelchair::horrorIdle(float time) {
+    // Only animate automatically when E is not active.
+    // time is the running game time, not the interaction timer.
     if (interacting == false) {
         offset = 0.2f * std::sin(time * 1.5f); // slow movement
     }
 }
 
 void MovingWheelchair::draw(Shader& shader) {
+    // Keep the original position and apply the animated offset only to Z.
     glm::vec3 newPosition = position;
     newPosition.z = newPosition.z + offset;
 
+    // Start from the identity matrix and move to the new position.
+    // Fixed Y rotation faces the chair diagonally; GLM expects radians.
+    // Scale 1 keeps the original size.
     glm::mat4 m = glm::translate(glm::mat4(1.0f), newPosition);
     m = glm::rotate(m, glm::radians(45.0f), glm::vec3(0.0f, 1.0f, 0.0f));
     m = glm::scale(m, glm::vec3(1.0f));
 
+    // M = T * R * S: vertices are scaled, rotated, then translated.
+    // Send the model matrix to the vertex shader.
     shader.setMat4("model", m);
+    // RGB multipliers darken the model without changing its texture.
     shader.setVec3("uTint", 0.65f, 0.65f, 0.65f);
     model->draw(shader);
+    // Reset tint so the next model does not inherit this colour.
     shader.setVec3("uTint", 1.0f, 1.0f, 1.0f);
 }
 
@@ -59,6 +75,7 @@ RotatingSurgicalLamp::RotatingSurgicalLamp(Model* lampModel) {
 
 void RotatingSurgicalLamp::animate(float t) {
     interacting = true;
+    // Swing between -25 and +25 degrees.
     angle = 25.0f * std::sin(t * 3.14159f); // rotate the lamp
 }
 
@@ -75,6 +92,7 @@ void RotatingSurgicalLamp::horrorIdle(float time) {
 
 void RotatingSurgicalLamp::draw(Shader& shader) {
     glm::mat4 m = glm::translate(glm::mat4(1.0f), position);
+    // Rotate the whole lamp around its local Z axis.
     m = glm::rotate(m, glm::radians(angle), glm::vec3(0.0f, 0.0f, 1.0f));
     m = glm::scale(m, glm::vec3(1.0f));
 
@@ -98,6 +116,7 @@ FlickeringHeartMonitor::FlickeringHeartMonitor(Model* monitorModel) {
 
 void FlickeringHeartMonitor::animate(float t) {
     interacting = true;
+    // Use a repeating value to control when the monitor flashes.
     glow = std::sin(t * 4.0f);
 
     // keep glow positive or zero
@@ -131,6 +150,8 @@ void FlickeringHeartMonitor::draw(Shader& shader) {
     shader.setMat4("model", m);
 
     // change the color
+    // Switch the whole model between red and grey.
+    // Tint is a multiplier, so red can be greater than 1.
     if (glow > 0.3f) {
         shader.setVec3("uTint", 3.0f, 0.05f, 0.05f);
     }
@@ -158,6 +179,7 @@ PulsingOxygenTank::PulsingOxygenTank(Model* tankModel) {
 
 void PulsingOxygenTank::animate(float t) {
     interacting = true;
+    // Original size is 1; sine changes it by up to 35% in either direction.
     scale = 1.0f + 0.35f * std::sin(t * 3.14159f); // change the size
 }
 
@@ -174,6 +196,7 @@ void PulsingOxygenTank::horrorIdle(float time) {
 
 void PulsingOxygenTank::draw(Shader& shader) {
     glm::mat4 m = glm::translate(glm::mat4(1.0f), position);
+    // Uniform scaling: apply the same factor to X, Y and Z.
     m = glm::scale(m, glm::vec3(scale));
 
     shader.setMat4("model", m);
@@ -185,6 +208,7 @@ void PulsingOxygenTank::draw(Shader& shader) {
 
 // Delete interactive objects
 Scene2::~Scene2() {
+    // These objects were created with new; the models use smart pointers.
     for (int i = 0; i < interactables.size(); i++) {
         delete interactables[i];
     }
@@ -206,6 +230,7 @@ void Scene2::load() {
     walls = std::make_unique<Model>("assets/scene2/walls/walls.obj");
 
     // add interactive objects
+    // get() gives a pointer to the loaded model without transferring ownership.
     interactables.push_back(new MovingWheelchair(wheelchair.get()));
     interactables.push_back(new RotatingSurgicalLamp(surgicalLamp.get()));
     interactables.push_back(new FlickeringHeartMonitor(heartMonitor.get()));
@@ -213,11 +238,13 @@ void Scene2::load() {
 }
 
 
+// dt is part of the shared interface; this scene uses absolute time for horror.
 void Scene2::update(float dt, float time, bool horror) {
     for (int i = 0; i < interactables.size(); i++) {
         if (horror == true) {
             interactables[i]->horrorIdle(time);
         }
+        // Reset only when horror is switched off, not every normal frame.
         else if (wasHorror == true) {
             interactables[i]->reset(); // horror mode is off
         }
@@ -228,12 +255,14 @@ void Scene2::update(float dt, float time, bool horror) {
 
 
 void Scene2::draw(Shader& shader) {
+    // Place the floor slightly below Y = 0.
     const glm::mat4 floorModel = glm::translate(
         glm::mat4(1.0f), glm::vec3(0.0f, -0.002f, 0.0f));
     shader.setVec3("uTint", 1.0f, 1.0f, 1.0f);
     floor->draw(shader, floorModel);
 
     // walls
+    // Walls already have their room coordinates in the OBJ file.
     shader.setMat4("model", glm::mat4(1.0f));
     shader.setVec3("uTint", 0.65f, 0.65f, 0.60f);
     walls->draw(shader);
@@ -277,6 +306,7 @@ void Scene2::draw(Shader& shader) {
 
     // draw interactive objects
     for (int i = 0; i < interactables.size(); i++) {
+        // Each object runs its own overridden draw function.
         interactables[i]->draw(shader);
     }
 }
@@ -284,6 +314,7 @@ void Scene2::draw(Shader& shader) {
 
 // Room boundaries
 Bounds Scene2::bounds() {
+    // Leave a 0.3 m margin inside the walls at X/Z = +/-4.
     Bounds roomBounds;
     roomBounds.minX = -3.7f;
     roomBounds.maxX = 3.7f;
@@ -295,20 +326,25 @@ Bounds Scene2::bounds() {
 
 
 LightSetup Scene2::lights() {
+    // Configure scene lights; the shared shader calculates the lighting.
     LightSetup l{};
 
     // directional light
+    // Parallel rays, no fixed position. Normalize to a unit direction.
     l.dirDir = glm::normalize(glm::vec3(-0.3f, -1.0f, -0.4f));
     l.dirColor = glm::vec3(0.4f, 0.5f, 0.6f);
 
     // point light
+    // Light emits in all directions from a position near the ceiling.
     l.pointPos = glm::vec3(-2.0f, 2.7f, -2.0f);
     l.pointColor = glm::vec3(0.7f, 0.8f, 0.7f);
 
     // spotlight above the table
     l.spotPos = glm::vec3(0.0f, 2.8f, 0.0f);
+    // Negative Y points straight down at the operating table.
     l.spotDir = glm::vec3(0.0f, -1.0f, 0.0f);
     l.spotColor = glm::vec3(1.0f, 1.0f, 0.9f);
+    // Full cone intensity inside 25 degrees, fading to zero at 35 degrees.
     l.spotCutoff = 25.0f;
     l.spotOuter = 35.0f;
 

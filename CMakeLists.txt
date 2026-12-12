@@ -70,14 +70,14 @@ add_executable(Project2
     src/Ground.cpp
     src/Scene1.cpp
     src/Scene2.cpp
-    src/Audio.cpp
+    src/Audio.cpp # sound playback implementation
     external/glad/src/glad.c
 )
 
 target_include_directories(Project2 PRIVATE
     ${CMAKE_SOURCE_DIR}/src
     ${CMAKE_SOURCE_DIR}/external/glad/include
-    ${CMAKE_SOURCE_DIR}/external/miniaudio
+    ${CMAKE_SOURCE_DIR}/external/miniaudio # location of miniaudio.h
 
 )
 # lets main.cpp find assets/ no matter which folder the exe runs from

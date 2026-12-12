@@ -135,7 +135,7 @@ int main() {
     HUD hud;
     hud.init();
 
-    // Initialize sound effects
+    // Load the audio files once before entering the game loop
     Audio audio;
     audio.init();
 
@@ -191,10 +191,10 @@ int main() {
                 player.clampToBounds(bounds);
         }
 
-        // Check if the player moved
+        // Compare positions after clamping so walking against a wall does not play footsteps
         bool moving = glm::length(player.position - oldPosition) > 0.0001f;
 
-        // Update footsteps and horror sounds
+        // Update footsteps and switch music depending on horror mode
         audio.update(deltaTime, moving, g_horror);
 
         // ---------- 3. scene update (C/D: horror idle animations) ----------
@@ -268,7 +268,7 @@ int main() {
                 g_interactState = ANIMATING;
                 g_interactTimer = 0.0f;
 
-                // Play the sound that matches the selected object
+                // Start the object sound when the camera reaches it
                 if (dynamic_cast<FlickeringHeartMonitor*>(g_activeObject) != nullptr)
                 {
                     audio.playMonitor();
@@ -279,6 +279,7 @@ int main() {
                 }
                 else
                 {
+                    // Default sound for the other interactive objects
                     audio.playCreaking();
                 }
             }
