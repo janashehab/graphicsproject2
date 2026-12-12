@@ -277,6 +277,14 @@ int main() {
                 {
                     audio.playOxygen();
                 }
+                else if (dynamic_cast<BackwardsClock*>(g_activeObject) != nullptr)
+                {
+                    audio.playClock();
+                }
+                else if (dynamic_cast<FlickeringTV*>(g_activeObject) != nullptr)
+                {
+                    audio.playTV();
+                }
                 else
                 {
                     // Default sound for the other interactive objects

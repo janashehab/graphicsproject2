@@ -9,6 +9,8 @@ public:
     void playCreaking();
     void playMonitor();
     void playOxygen();
+    void playClock();
+    void playTV();
     void stopInteraction();
     void playTransition();
     void cleanup();
@@ -24,6 +26,8 @@ private:
     ma_sound background;
     ma_sound monitor;
     ma_sound oxygen;
+    ma_sound clock;
+    ma_sound tv;
 
     bool initialized = false; // only use sounds after loading succeeds
     float whisperTimer = 0.0f; // time since whispers stopped playing

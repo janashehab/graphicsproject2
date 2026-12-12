@@ -12,7 +12,7 @@ bool Audio::init()
         return false;
     }
 
-    // Load all eight sounds
+    // Load all ten sounds
     ma_sound* sounds[] = {
         &footsteps,
         &creaking,
@@ -21,7 +21,9 @@ bool Audio::init()
         &ambience,
         &background,
         &monitor,
-        &oxygen
+        &oxygen,
+        &clock,
+        &tv
     };
 
     // Keep the paths in the same order as the sound pointers
@@ -33,10 +35,12 @@ bool Audio::init()
         PROJECT_ROOT "/assets/sounds/ambience.mp3",
         PROJECT_ROOT "/assets/sounds/background.mp3",
         PROJECT_ROOT "/assets/sounds/monitor.mp3",
-        PROJECT_ROOT "/assets/sounds/oxygen.mp3"
+        PROJECT_ROOT "/assets/sounds/oxygen.mp3",
+        PROJECT_ROOT "/assets/sounds/clock.mp3",
+        PROJECT_ROOT "/assets/sounds/tv.mp3"
     };
 
-    for (int i = 0; i < 8; i++)
+    for (int i = 0; i < 10; i++)
     {
         if (ma_sound_init_from_file(&engine, paths[i], 0,
                                     NULL, NULL, sounds[i]) != MA_SUCCESS)
@@ -68,6 +72,8 @@ bool Audio::init()
     ma_sound_set_volume(&background, 0.65f);
     ma_sound_set_volume(&monitor, 0.65f);
     ma_sound_set_volume(&oxygen, 0.9f);
+    ma_sound_set_volume(&clock, 0.8f);
+    ma_sound_set_volume(&tv, 0.7f);
 
     // Slow down the footstep recording to better match player movement
     ma_sound_set_pitch(&footsteps, 0.8f);
@@ -175,6 +181,32 @@ void Audio::playOxygen()
     ma_sound_start(&oxygen);
 }
 
+// Play clock sound
+void Audio::playClock()
+{
+    if (initialized == false)
+        return;
+
+    stopInteraction(); // avoid overlapping object sounds
+
+    // Start the recording from the beginning
+    ma_sound_seek_to_pcm_frame(&clock, 0);
+    ma_sound_start(&clock);
+}
+
+// Play TV sound
+void Audio::playTV()
+{
+    if (initialized == false)
+        return;
+
+    stopInteraction(); // avoid overlapping object sounds
+
+    // Start the recording from the beginning
+    ma_sound_seek_to_pcm_frame(&tv, 0);
+    ma_sound_start(&tv);
+}
+
 // Stop object interaction sounds
 void Audio::stopInteraction()
 {
@@ -184,6 +216,8 @@ void Audio::stopInteraction()
     ma_sound_stop(&creaking);
     ma_sound_stop(&monitor);
     ma_sound_stop(&oxygen);
+    ma_sound_stop(&clock);
+    ma_sound_stop(&tv);
 }
 
 // Play sound when switching scenes
@@ -210,6 +244,8 @@ void Audio::cleanup()
     ma_sound_uninit(&background);
     ma_sound_uninit(&monitor);
     ma_sound_uninit(&oxygen);
+    ma_sound_uninit(&clock);
+    ma_sound_uninit(&tv);
 
     // Release the engine after all sounds have been released
     ma_engine_uninit(&engine);
