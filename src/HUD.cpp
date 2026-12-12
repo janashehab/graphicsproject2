@@ -7,7 +7,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-// Lab 3 shaders, only the version changed to 330
+
 static const char* hudVertexSource = R"(
 #version 330 core
 layout (location = 0) in vec3 aPos;
@@ -33,13 +33,13 @@ void main()
 }
 )";
 
-// Button layout in NDC (-1..1): 4 buttons in a row along the top
+
 static const float BUTTON_X[4] = { -0.6f, -0.2f, 0.2f, 0.6f };   // centres
 static const float BUTTON_Y = 0.88f;
 static const float BUTTON_W = 0.3f;
 static const float BUTTON_H = 0.12f;
 
-// Button words, drawn as small squares. Each letter is 3 wide x 5 tall, '#' = a square
+
 static const char* LABELS[4] = { "TOP", "FRONT", "SIDE", "PERSP" };
 
 static const char* letterPixels(char c)
@@ -59,8 +59,8 @@ static const char* letterPixels(char c)
     return "...............";
 }
 
-// Lab 3 compileShader (static so it doesn't clash with the one in main.cpp)
-static GLuint compileHudShader(GLenum type, const char* source)
+
+static GLuint compileHudShader(GLenum type, const char* source) //compile fn, create,src,compile,check for errors
 {
     GLuint shader = glCreateShader(type);
     glShaderSource(shader, 1, &source, nullptr);
@@ -79,7 +79,7 @@ static GLuint compileHudShader(GLenum type, const char* source)
 void HUD::init()
 {
     GLuint vs = compileHudShader(GL_VERTEX_SHADER, hudVertexSource);
-    GLuint fs = compileHudShader(GL_FRAGMENT_SHADER, hudFragmentSource);
+GLuint fs = compileHudShader(GL_FRAGMENT_SHADER, hudFragmentSource);
     shaderProgram = glCreateProgram();
     glAttachShader(shaderProgram, vs);
     glAttachShader(shaderProgram, fs);
@@ -90,9 +90,9 @@ void HUD::init()
     locTransform = glGetUniformLocation(shaderProgram, "u_Transform");
     locHighlight = glGetUniformLocation(shaderProgram, "u_Highlight");
 
-    // a unit square (-0.5..0.5) = 2 triangles, dark grey
+    
     float square[] = {
-        // position            // colour
+        // position , color          
         -0.5f, -0.5f, 0.0f,    0.25f, 0.25f, 0.3f,
          0.5f, -0.5f, 0.0f,    0.25f, 0.25f, 0.3f,
          0.5f,  0.5f, 0.0f,    0.35f, 0.35f, 0.4f,
@@ -116,7 +116,7 @@ void HUD::init()
 
 void HUD::draw(int activeButton)
 {
-    glDisable(GL_DEPTH_TEST);           // 2D on top: never hidden behind the 3D scene
+    glDisable(GL_DEPTH_TEST);           
 
     glUseProgram(shaderProgram);
     glBindVertexArray(VAO);
@@ -128,9 +128,9 @@ void HUD::draw(int activeButton)
         glUniform1f(locHighlight, (i == activeButton) ? 1.0f : 0.0f);
         glDrawArrays(GL_TRIANGLES, 0, 6);
 
-        // the word on the button: yellow on grey, or grey on yellow when the button is active
+        
         glUniform1f(locHighlight, (i == activeButton) ? 0.0f : 1.0f);
-        const float PX = 0.011f, PY = 0.014f;              // size of one small square
+        const float PX = 0.011f, PY = 0.014f;              // size bta3 one small square
         int length = (int)std::strlen(LABELS[i]);
         float left = BUTTON_X[i] - (length * 4 - 1) * PX / 2;   // 3 columns + 1 gap per letter, centred
         float top = BUTTON_Y + 5 * PY / 2;
@@ -138,7 +138,7 @@ void HUD::draw(int activeButton)
             const char* pixels = letterPixels(LABELS[i][n]);
             for (int p = 0; p < 15; p++) {
                 if (pixels[p] != '#') continue;
-                float x = left + (n * 4 + p % 3 + 0.5f) * PX;   // p % 3 = column, p / 3 = row
+                float x = left + (n * 4 + p % 3 + 0.5f) * PX;   // p%3 is column, p/3 = row
                 float y = top - (p / 3 + 0.5f) * PY;
                 glm::mat4 t = glm::translate(glm::mat4(1.0f), glm::vec3(x, y, 0.0f));
                 t = glm::scale(t, glm::vec3(PX, PY, 1.0f));
@@ -152,7 +152,7 @@ void HUD::draw(int activeButton)
     glEnable(GL_DEPTH_TEST);
 }
 
-// inside a rectangle = x between left and right AND y between bottom and top
+
 int hudButtonAt(float ndcX, float ndcY)
 {
     for (int i = 0; i < 4; i++) {
