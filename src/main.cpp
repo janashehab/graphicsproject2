@@ -49,7 +49,7 @@ const float FLY_TIME = 0.8f;      // seconds to glide in / out
 static Interactable* findInteractable(Scene* scene)
 {
     Interactable* best = nullptr;
-    float bestDist = 1000.0f;
+    float bestFacing = -1.0f;
 
     for (Interactable* obj : scene->interactables) {
         glm::vec3 toObj = obj->position - player.position;
@@ -57,12 +57,12 @@ static Interactable* findInteractable(Scene* scene)
         float dist = glm::length(toObj);
         if (dist > obj->range) continue;                  // too far
 
-        if (dist > 0.001f) {
-            float facing = glm::dot(glm::normalize(toObj), player.forward());   // 1 = straight ahead
-            if (facing < glm::cos(glm::radians(obj->maxAngleDeg))) continue;   // not looking at it
-        }
-        if (dist < bestDist) {
-            bestDist = dist;
+        float facing = 1.0f;                              // 1 = straight ahead
+        if (dist > 0.001f) facing = glm::dot(glm::normalize(toObj), player.forward());
+        if (facing < glm::cos(glm::radians(obj->maxAngleDeg))) continue;       // not looking at it
+
+        if (facing > bestFacing) {                        // the one closest to the middle of the view
+            bestFacing = facing;
             best = obj;
         }
     }
@@ -110,6 +110,8 @@ int main() {
         printf("Failed to initialize OpenGL context\n");
         return -1;
     }
+    // the real size in pixels: on a Mac Retina screen it is 2x the window size
+    glfwGetFramebufferSize(window, &g_screenWidth, &g_screenHeight);
     glViewport(0, 0, g_screenWidth, g_screenHeight);
     glEnable(GL_DEPTH_TEST);
 
@@ -221,10 +223,18 @@ int main() {
                 target = camera.Position + camera.Front;
             } else {
                 // TPS: behind, above and a bit to the right, looking at the shoulders
-                eye = player.position - player.forward() * 2.5f
-                    + player.right() * 0.5f + glm::vec3(0.0f, 2.0f, 0.0f);
-                target = player.position + glm::vec3(0.0f, 1.5f, 0.0f);
-                if (hasBounds) {                                      // don't let the camera go behind a wall
+                // If a wall is behind the player, come closer and go higher instead of sliding sideways.
+                float back = 2.5f;
+                eye = player.position - player.forward() * back;
+                while (hasBounds && back > 0.3f &&
+                       (eye.x < bounds.minX || eye.x > bounds.maxX || eye.z < bounds.minZ || eye.z > bounds.maxZ)) {
+                    back -= 0.05f;
+                    eye = player.position - player.forward() * back;
+                }
+                eye += player.right() * 0.5f;
+                eye.y = 2.0f + (2.5f - back) * 0.4f;
+                target = player.position + player.forward() * (0.2f + back * 0.5f) + glm::vec3(0.0f, 1.3f, 0.0f);
+                if (hasBounds) {
                     eye.x = glm::clamp(eye.x, bounds.minX, bounds.maxX);
                     eye.z = glm::clamp(eye.z, bounds.minZ, bounds.maxZ);
                 }
@@ -247,9 +257,11 @@ int main() {
         // ---------- 5. interaction camera: FLY_IN -> ANIMATING -> FLY_OUT (Step 10) ----------
         if (g_interactState == FLY_IN) {
             g_interactTimer += deltaTime;
-            float k = glm::min(g_interactTimer / FLY_TIME, 1.0f);    // 0 -> 1
-            eye = glm::mix(eye, g_activeObject->camPos, k);          // Lab 3 mix(), on vec3
-            target = glm::mix(target, g_activeObject->camTarget, k);
+            float k = glm::smoothstep(0.0f, FLY_TIME, g_interactTimer);   // 0 -> 1, slow start and stop
+            glm::vec3 dirFrom = glm::normalize(target - eye);
+            glm::vec3 dirTo = glm::normalize(g_activeObject->camTarget - g_activeObject->camPos);
+            eye = glm::mix(eye, g_activeObject->camPos, k);               // Lab 3 mix(), on vec3
+            target = eye + glm::mix(dirFrom, dirTo, k);                   // turn smoothly
 
             if (g_interactTimer >= FLY_TIME)
             {
@@ -288,9 +300,11 @@ int main() {
         }
         else if (g_interactState == FLY_OUT) {
             g_interactTimer += deltaTime;
-            float k = glm::min(g_interactTimer / FLY_TIME, 1.0f);    // 0 -> 1, back to the normal camera
+            float k = glm::smoothstep(0.0f, FLY_TIME, g_interactTimer);   // 0 -> 1, back to the normal camera
+            glm::vec3 dirFrom = glm::normalize(g_activeObject->camTarget - g_activeObject->camPos);
+            glm::vec3 dirTo = glm::normalize(target - eye);
             eye = glm::mix(g_activeObject->camPos, eye, k);
-            target = glm::mix(g_activeObject->camTarget, target, k);
+            target = eye + glm::mix(dirFrom, dirTo, k);
             if (g_interactTimer >= FLY_TIME) cancelInteraction();     // reset() the object, back to IDLE
         }
 
@@ -317,7 +331,10 @@ int main() {
             // Front/Side: the near plane skips the wall closest to the camera (cutaway view).
             // The camera is 30 m from the centre, and the near wall is sceneSize/2 from the centre.
             float nearPlane = 0.1f;
-            if (g_viewMode != VIEW_TOP) nearPlane = 30.0f - sceneSize * 0.5f + 0.1f;
+            if (g_viewMode != VIEW_TOP) {
+                nearPlane = 30.0f - sceneSize * 0.5f + 0.1f;
+                half = glm::max((sceneSize * 0.5f + 0.5f) / aspect, 2.2f);   // fit the width: the walls are only 3 m tall
+            }
             projection = glm::ortho(-half * aspect, half * aspect, -half, half, nearPlane, 100.0f);
         }
 
@@ -343,7 +360,7 @@ int main() {
 
         // player: every view except FPS (in FPS you'd see the inside of the head)
         bool firstPerson = perspective && !g_thirdPerson;
-        if (!firstPerson) {
+        if (!firstPerson && g_interactState == IDLE) {   // hidden during an interaction, or the body blocks the camera
             // translate -> rotate -> scale (Lab4Camera 578-584). 90 - yaw turns a model that faces +Z toward forward()
             glm::mat4 doctorMatrix = glm::translate(glm::mat4(1.0f), player.position);
             doctorMatrix = glm::rotate(doctorMatrix, glm::radians(90.0f - player.yaw), glm::vec3(0.0f, 1.0f, 0.0f));

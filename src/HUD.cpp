@@ -2,6 +2,7 @@
 #include <GLFW/glfw3.h>
 #include "HUD.h"
 #include <iostream>
+#include <cstring>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -37,6 +38,26 @@ static const float BUTTON_X[4] = { -0.6f, -0.2f, 0.2f, 0.6f };   // centres
 static const float BUTTON_Y = 0.88f;
 static const float BUTTON_W = 0.3f;
 static const float BUTTON_H = 0.12f;
+
+// Button words, drawn as small squares. Each letter is 3 wide x 5 tall, '#' = a square
+static const char* LABELS[4] = { "TOP", "FRONT", "SIDE", "PERSP" };
+
+static const char* letterPixels(char c)
+{
+    switch (c) {
+    case 'D': return "##."  "#.#"  "#.#"  "#.#"  "##.";
+    case 'E': return "###"  "#.."  "##."  "#.."  "###";
+    case 'F': return "###"  "#.."  "##."  "#.."  "#..";
+    case 'I': return "###"  ".#."  ".#."  ".#."  "###";
+    case 'N': return "##."  "#.#"  "#.#"  "#.#"  "#.#";
+    case 'O': return "###"  "#.#"  "#.#"  "#.#"  "###";
+    case 'P': return "###"  "#.#"  "###"  "#.."  "#..";
+    case 'R': return "##."  "#.#"  "##."  "#.#"  "#.#";
+    case 'S': return "###"  "#.."  "###"  "..#"  "###";
+    case 'T': return "###"  ".#."  ".#."  ".#."  ".#.";
+    }
+    return "...............";
+}
 
 // Lab 3 compileShader (static so it doesn't clash with the one in main.cpp)
 static GLuint compileHudShader(GLenum type, const char* source)
@@ -106,6 +127,25 @@ void HUD::draw(int activeButton)
         glUniformMatrix4fv(locTransform, 1, GL_FALSE, glm::value_ptr(transform));
         glUniform1f(locHighlight, (i == activeButton) ? 1.0f : 0.0f);
         glDrawArrays(GL_TRIANGLES, 0, 6);
+
+        // the word on the button: yellow on grey, or grey on yellow when the button is active
+        glUniform1f(locHighlight, (i == activeButton) ? 0.0f : 1.0f);
+        const float PX = 0.011f, PY = 0.014f;              // size of one small square
+        int length = (int)std::strlen(LABELS[i]);
+        float left = BUTTON_X[i] - (length * 4 - 1) * PX / 2;   // 3 columns + 1 gap per letter, centred
+        float top = BUTTON_Y + 5 * PY / 2;
+        for (int n = 0; n < length; n++) {
+            const char* pixels = letterPixels(LABELS[i][n]);
+            for (int p = 0; p < 15; p++) {
+                if (pixels[p] != '#') continue;
+                float x = left + (n * 4 + p % 3 + 0.5f) * PX;   // p % 3 = column, p / 3 = row
+                float y = top - (p / 3 + 0.5f) * PY;
+                glm::mat4 t = glm::translate(glm::mat4(1.0f), glm::vec3(x, y, 0.0f));
+                t = glm::scale(t, glm::vec3(PX, PY, 1.0f));
+                glUniformMatrix4fv(locTransform, 1, GL_FALSE, glm::value_ptr(t));
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+            }
+        }
     }
 
     glBindVertexArray(0);
